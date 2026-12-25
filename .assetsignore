@@ -1,0 +1,7 @@
+# not part of the public site
+.*
+server
+server.mjs
+start.bat
+wrangler.jsonc
+preview

@@ -1,4 +1,4 @@
-// Visitor counts and the owner's sign-in. Runs as Cloudflare Pages Functions (functions/api) and in server.mjs.
+// Visitor counts and the owner's sign-in. Runs in worker.js on Cloudflare and in server.mjs on this computer.
 // Needs env.DB (a D1 database), env.ADMIN_EMAIL and env.ADMIN_PASSWORD (secrets; the password at least 10 characters).
 import { cleanSettings } from '../js/settings.js';
 

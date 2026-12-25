@@ -1,4 +1,4 @@
-# Cloudflare Pages: let returning visitors reuse the large map images and fonts
+# Cloudflare: let returning visitors reuse the large map images and fonts
 /assets/*
   Cache-Control: public, max-age=604800
 /vendor/*

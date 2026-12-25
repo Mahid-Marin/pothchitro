@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, readFileSync, writeFileSync, appendFileSync, existsSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
-import { hit, login, logout, stats, getSettings, putSettings } from './stats.js';
+import { routes } from './worker.js';
 
 export function localApi(root) {
   mkdirSync(join(root, '.local'), { recursive: true });
@@ -18,7 +18,6 @@ export function localApi(root) {
     first: async () => db.prepare(sql).get(...v) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...v) }),
   });
-  const routes = { 'POST /api/hit': hit, 'POST /api/login': login, 'POST /api/logout': logout, 'GET /api/stats': stats, 'GET /api/settings': getSettings, 'PUT /api/settings': putSettings };
   return async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`), run = routes[`${req.method} ${url.pathname}`];
     if (!run) return res.writeHead(404).end();
