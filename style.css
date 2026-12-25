@@ -15,7 +15,7 @@ button { cursor: pointer; }
 
 .top { background: var(--forest); color: #fff; display: flex; align-items: center; gap: 6px 22px; flex-wrap: wrap; padding: 12px clamp(16px, 2.5vw, 36px); }
 .top h1 { margin: 0; font-size: 30px; font-weight: 800; line-height: 1.2; display: flex; align-items: center; gap: 10px; }
-.top svg { width: 44px; height: 30px; }
+.top svg { width: 46px; height: 44px; flex: none; }
 .top p { margin: 0; font-size: 17px; color: #cfe3d9; }
 
 main { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(320px, 400px) minmax(300px, 360px); gap: 28px; padding: 22px clamp(16px, 2.5vw, 36px) 32px; max-width: 1560px; margin: 0 auto; align-items: start; }
