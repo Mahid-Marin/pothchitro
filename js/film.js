@@ -522,7 +522,8 @@ export class Film {
     if (this.districtCount > 1) parts.push(`${number(this.districtCount, lang)} ${words.districts}`);
     this.#text(parts.join('   •   '), x, y1 + 130 * u * q + (1 - step(2)) * 30 * u, 600, 52 * u * q, { a: step(2) });
     if (this.who) { if (wide) this.#text(lang === 'bn' ? 'পথচিত্র' : 'Pothchitro', x, y1 + 230 * u, 700, 40 * u, { a: step(3), color: '#ffc933' }); else this.#text(lang === 'bn' ? 'পথচিত্র' : 'Pothchitro', W / 2, H - 84 * u, 700, (W === H ? 32 : 44) * u, { a: step(3), color: '#ffc933' }); }
-    this.#text('Imagery: NASA Blue Marble, Sentinel-2 cloudless by EOX', W / 2, H - 34 * u, 500, 20 * u, { a: 0.5 * step(3), shadow: false });
+    // the map pictures' licence asks for EOX's name wherever they are shown; the full credit is at the foot of the site
+    this.#text(lang === 'bn' ? 'ম্যাপ: EOX' : 'Map: EOX', W / 2, H - 34 * u, 500, 20 * u, { a: 0.5 * step(3), shadow: false });
   }
 }
 

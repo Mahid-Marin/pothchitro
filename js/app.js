@@ -184,6 +184,7 @@ function renderSummary() {
 
 async function readImage(file) {
   if (!file) return null;
+  flash('');
   try {
     const raw = await createImageBitmap(file, { imageOrientation: 'from-image' });
     const k = Math.min(1, 2200 / Math.max(raw.width, raw.height));
@@ -407,8 +408,8 @@ function previewSize() {
   const [W, H] = FORMATS[state.format], k = Math.min(1, ((window.devicePixelRatio || 1) * $('screen').clientWidth) / W);
   return [Math.round((W * Math.max(k, 0.4)) / 2) * 2, Math.round((H * Math.max(k, 0.4)) / 2) * 2];
 }
-function rebuild(seekTo) {
-  if (!exporting) { fresh = false; syncShare(); } // the finished video no longer matches
+function rebuild(seekTo, sameVideo = false) {
+  if (!exporting && !sameVideo) { fresh = false; syncShare(); } // the finished video no longer matches
   clearTimeout(rebuildTimer);
   rebuildTimer = setTimeout(() => {
     if (!globe || exporting) return;
@@ -603,7 +604,8 @@ function setupControls() {
   $('make').onclick = () => (toGallery() ? saveToGallery() : fresh ? saveVideo() : make()); $('share').onclick = shareVideo;
   for (const a of $('shareweb').querySelectorAll('a')) a.addEventListener('click', () => track('share')); $('stop').onclick = () => exporting?.abort();
   addEventListener('beforeunload', (e) => { if (exporting) e.preventDefault(); });
-  let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(rebuild, 200); });
+  // phones fire this whenever the address bar hides: redraw only if the preview really changed size, and keep the finished video
+  let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { const [W, H] = previewSize(); if (film && (view.width !== W || view.height !== H)) rebuild(null, true); }, 200); });
 }
 function shape() { const [W, H] = FORMATS[state.format]; $('screen').style.aspectRatio = `${W} / ${H}`; }
 
@@ -614,9 +616,9 @@ restore(); buildMap(); setupSearch(); setupControls(); shape(); changed();
 try {
   const small = matchMedia('(pointer: coarse)').matches || (navigator.deviceMemory ?? 8) <= 4;
   globe = new Globe(small ? 1 : 0); globe.tone = [cfg.tone.bright, cfg.tone.color, cfg.tone.warm];
-  let bytes = 0; const total = small ? 4619156 : 7732673; // size of the three base layers
-  const onBytes = (n) => { bytes += n; $('load').firstChild.textContent = `ম্যাপ লোড হচ্ছে… ${bn(Math.min(100, (bytes / total) * 100))}%`; };
-  await Promise.all([globe.load(onBytes).then(() => globe.loadPro().catch((e) => console.warn('extra map layers unavailable', e))), ...[500, 600, 700, 800].flatMap((w) => [document.fonts.load(`${w} 40px "Anek Bangla"`, 'কখ৳'), document.fonts.load(`${w} 40px "Anek Bangla"`, 'Ab1')])]);
+  let bytes = 0, failed = false; const total = small ? 4619156 : 7732673; // size of the three base layers
+  const onBytes = (n) => { bytes += n; if (failed) return; $('load').firstChild.textContent = `ম্যাপ লোড হচ্ছে… ${bn(Math.min(100, (bytes / total) * 100))}%`; };
+  await Promise.all([globe.load(onBytes).catch((e) => { failed = true; throw e; }).then(() => globe.loadPro().catch((e) => console.warn('extra map layers unavailable', e))), ...[500, 600, 700, 800].flatMap((w) => [document.fonts.load(`${w} 40px "Anek Bangla"`, 'কখ৳'), document.fonts.load(`${w} 40px "Anek Bangla"`, 'Ab1')])]);
   if (IN_APP) $('inapp').hidden = false;
   if (!canExport()) flash(`এই ব্রাউজারে ভিডিও ডাউনলোড চলবে না, শুধু প্রিভিউ দেখা যাবে। ${BETTER}`, true);
   rebuild(0); requestAnimationFrame(frame);
