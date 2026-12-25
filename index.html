@@ -2,6 +2,7 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>পথচিত্র: তোমার বাংলাদেশ ভ্রমণের ভিডিও</title>
 <meta name="description" content="কোথায় কোথায় গেছ সিলেক্ট করো, স্যাটেলাইট ম্যাপে অ্যানিমেটেড ভ্রমণ ভিডিও বানাও আর ডাউনলোড করো।">
@@ -13,8 +14,10 @@
 <body>
 <header class="top">
   <h1><svg viewBox="0 0 44 30" aria-hidden="true"><path d="M5 24C8 5 28 3 38 9" fill="none" stroke="var(--marigold)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="6 6"/><circle cx="5" cy="24" r="4" fill="#fff"/><circle cx="39" cy="9" r="4.5" fill="var(--red)"/></svg>পথচিত্র</h1>
-  <p>কোথায় কোথায় গেছ পরপর বেছে নাও, তোমার ভ্রমণের ভিডিও তৈরি।</p>
+  <p id="tagline">কোথায় কোথায় গেছ পরপর বেছে নাও, তোমার ভ্রমণের ভিডিও তৈরি।</p>
 </header>
+<p id="previewbar" class="strip draft" hidden>এটা শুধু তোমার দেখার জন্য। প্রকাশ না করা পর্যন্ত কেউ এই বদল দেখবে না।</p>
+<p id="notice" class="strip" hidden></p>
 
 <main>
   <section class="pick" aria-labelledby="h-pick">
@@ -37,13 +40,20 @@
 
   <section class="trip" aria-labelledby="h-trip">
     <div class="head"><h2 id="h-trip">তোমার রুট</h2><button type="button" id="clear" class="wipe">সব মুছো</button></div>
-    <div class="period">
+    <div class="seg span" role="radiogroup" aria-label="কোন সময়ের ভ্রমণ">
+      <label><input type="radio" name="span" value="year"><span>এক বছরের ভ্রমণ</span></label>
+      <label><input type="radio" name="span" value="all"><span>এ পর্যন্ত সব</span></label>
+    </div>
+    <p id="allnote" class="note" hidden>জীবনে এ পর্যন্ত যত জায়গায় গেছ, সব একে একে বেছে নাও। সব মিলিয়ে একটাই ভিডিও হবে।</p>
+    <div class="period" id="period">
       <label>বছর<select id="year"></select></label>
       <label>সময়<select id="pmonth"></select></label>
     </div>
-    <div class="who">
+    <div class="who" role="group" aria-labelledby="h-who">
+      <h3 id="h-who">ভিডিওতে তোমার নাম আর ছবি</h3>
+      <p>দিলে ভিডিওর শুরুতেই বড় করে দেখাবে। না দিলেও ভিডিও হবে।</p>
       <button type="button" id="whopic" class="face" aria-label="তোমার ছবি দাও"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg><span>ছবি দাও</span></button>
-      <label>তোমার নাম (ইচ্ছা হলে)<input id="whoname" type="text" maxlength="24" autocomplete="name" placeholder="যেমন রাফি"></label>
+      <label>তোমার নাম<input id="whoname" type="text" maxlength="24" autocomplete="name" placeholder="যেমন রাফি"></label>
       <button type="button" id="whodel" class="quiet" hidden>ছবি সরাও</button>
       <input id="whofile" type="file" accept="image/*" hidden>
     </div>
@@ -67,9 +77,28 @@
       <output id="time">0:00</output>
     </div>
 
+    <svg class="sprite" aria-hidden="true">
+      <defs><linearGradient id="ed1" gradientUnits="userSpaceOnUse" x1="10" y1="2" x2="6" y2="22"><stop offset="0" stop-color="#ff6a1f"/><stop offset=".3" stop-color="#ff0a78"/><stop offset=".65" stop-color="#d30ac0"/><stop offset="1" stop-color="#8a35ff"/></linearGradient><linearGradient id="ed2" gradientUnits="userSpaceOnUse" x1="19" y1="2" x2="19" y2="22"><stop offset="0" stop-color="#ffc400"/><stop offset=".5" stop-color="#ff7a1a"/><stop offset="1" stop-color="#ff0a78"/></linearGradient></defs>
+      <symbol id="l-fb" viewBox="0 2.3 24 24"><path fill="#fff" d="M13.875 23.927v-8.385h2.796l.532-3.47h-3.328v-2.25c0-.949.465-1.874 1.956-1.874h1.513V4.996s-1.374-.235-2.686-.235c-2.741 0-4.533 1.662-4.533 4.669v2.642H7.078v3.47h3.047v8.385z"/></symbol>
+      <symbol id="l-ig" viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="2.2"><rect x="1.2" y="1.2" width="21.6" height="21.6" rx="6.2"/><circle cx="12" cy="12" r="5.1"/></g><circle cx="18.3" cy="5.7" r="1.5" fill="#fff"/></symbol>
+      <symbol id="l-ed" viewBox="0 0 24 24"><g fill="none" stroke-width="2.1" stroke-linecap="round"><path stroke="url(#ed1)" d="M11.4 2.4H8.3C4.4 2.4 2.3 4.6 2.3 8.4v7.2c0 3.8 2.1 6 6 6h3.1"/><path stroke="#000" d="M14.8 1.6v20.8"/><path stroke="url(#ed2)" d="M18.2 2.8c2.4.7 3.5 2.6 3.5 5.6v7.2c0 3-1.1 4.9-3.5 5.6"/></g></symbol>
+      <symbol id="l-tt" viewBox="0 0 24 24"><path fill="#25f4ee" transform="translate(-.9 -.7)" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/><path fill="#fe2c55" transform="translate(.9 .7)" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/><path fill="#fff" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></symbol>
+      <symbol id="l-wa" viewBox="0 0 24 24"><path fill="#fff" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></symbol>
+    </svg>
+    <p id="inapp" class="note" hidden>তুমি অন্য অ্যাপের ভেতর থেকে সাইটটা খুলেছ, এখানে ডাউনলোড আর শেয়ার কাজ না-ও করতে পারে। কোনার মেনু (⋮ বা ⋯) থেকে "Open in browser" চাপো।</p>
     <button type="button" id="make" class="make">ভিডিও ডাউনলোড করো</button>
+    <button type="button" id="share" class="share"><span class="apps"><span><i class="app fb"><svg aria-hidden="true"><use href="#l-fb"/></svg></i>Facebook</span><span><i class="app ig"><svg aria-hidden="true"><use href="#l-ig"/></svg></i>Instagram</span><span><i class="app ed"><svg aria-hidden="true"><use href="#l-ed"/></svg></i>Edits</span><span><i class="app tt"><svg aria-hidden="true"><use href="#l-tt"/></svg></i>TikTok</span><span><i class="app wa"><svg aria-hidden="true"><use href="#l-wa"/></svg></i>WhatsApp</span></span><span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span id="sharetext">সরাসরি শেয়ার করো</span></span></button>
+    <p id="sharehint" class="fine"></p>
     <div id="work" class="work" hidden><div class="track"><i></i></div><span aria-live="polite"></span><button type="button" id="stop" class="quiet">বাতিল</button></div>
     <p id="msg" class="msg" role="status"></p>
+    <div id="ready" class="ready" hidden>
+      <div id="shareweb" class="sharecard" hidden>
+        <p>কোথায় শেয়ার করবে? বাছলে সাইটটা খুলবে, ওখানে ডাউনলোড হওয়া ভিডিওটা দাও। Instagram-এ আগে + চিহ্নটা চাপো।</p>
+        <div class="apps"><a href="https://www.facebook.com/reels/create" target="_blank" rel="noopener"><i class="app fb"><svg aria-hidden="true"><use href="#l-fb"/></svg></i>Facebook</a><a href="https://www.instagram.com/" target="_blank" rel="noopener"><i class="app ig"><svg aria-hidden="true"><use href="#l-ig"/></svg></i>Instagram</a><a href="https://edits.instagram.com/" target="_blank" rel="noopener"><i class="app ed"><svg aria-hidden="true"><use href="#l-ed"/></svg></i>Edits</a><a href="https://www.tiktok.com/tiktokstudio/upload" target="_blank" rel="noopener"><i class="app tt"><svg aria-hidden="true"><use href="#l-tt"/></svg></i>TikTok</a><a href="https://web.whatsapp.com/" target="_blank" rel="noopener"><i class="app wa"><svg aria-hidden="true"><use href="#l-wa"/></svg></i>WhatsApp</a></div>
+        <p class="fine">স্টোরি, পোস্ট বা মেসেজ সরাসরি বাছতে চাইলে ফোন থেকে এই সাইট খুলে শেয়ার করো।</p>
+      </div>
+      <button type="button" id="again" class="quiet">আবার ডাউনলোড করো</button>
+    </div>
 
     <details open>
       <summary>ভিডিওর সেটিং</summary>
@@ -78,7 +107,7 @@
         <div class="file"><button type="button" id="coverbtn">শুরুর ছবি যোগ করো</button><button type="button" id="coverdel" class="quiet" hidden>সরাও</button><input id="coverfile" type="file" accept="image/*" hidden></div>
         <input id="songfile" type="file" accept="audio/*" hidden>
       </div>
-      <p class="fine">ছবি আর গান তোমার ডিভাইসেই থাকে, কোথাও আপলোড হয় না।</p>
+      <p class="fine">ছবি আর গান তোমার ডিভাইসেই থাকে, কোথাও আপলোড হয় না। কতজন সাইট ব্যবহার করছে, শুধু সেটা নাম ছাড়া গোনা হয়।</p>
     </details>
   </section>
 </main>

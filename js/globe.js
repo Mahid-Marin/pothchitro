@@ -71,7 +71,7 @@ const FS = `#version 300 es
 precision highp float; precision highp sampler2D;
 in highp vec2 vll; in vec3 vn; out vec4 o;
 uniform sampler2D tW,tR,tD; uniform vec4 bR,bD; uniform float space,time; uniform vec3 eye,sun; uniform int style,pro; uniform float camD;
-uniform sampler2D tM,tC; uniform vec4 bM;
+uniform sampler2D tM,tC; uniform vec4 bM; uniform vec3 tone;
 ${GRADE}
 vec3 gradePro(vec3 c,int style){
   float l=dot(c,vec3(.3,.59,.11));
@@ -124,7 +124,8 @@ void main(){
     float f=smoothstep(1.25,3.6,length(eye-vn)/camD)*low;
     c=mix(c,style==1?vec3(.05,.09,.16):style==2?vec3(.62,.46,.32):vec3(.46,.56,.66),f*.55);
   }
-  o=vec4(c,1.);
+  c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,tone.y)*tone.x*vec3(1.+.13*tone.z,1.,1.-.18*tone.z); // brightness, colour, warmth set by the owner
+  o=vec4(max(c,0.),1.);
 }`;
 
 const VQ = `#version 300 es
@@ -175,8 +176,48 @@ function program(gl, vs, fs) {
 
 export const STYLES = { satellite: 0, night: 1, golden: 2 };
 
+// Phones throw the whole map away (it turns black) when it takes too much graphics memory, so the
+// layers shrink on phones, and shrink again if that still happens. About 360, 210 and 100 MB.
+const SCALES = [
+  { dir: '' },
+  { dir: 'phone/' },
+  { dir: 'phone/', world: 0.66, region: 0.66, detail: 0.7, mid: 0.62 },
+];
+async function getBlob(url, onBytes) { // mobile networks drop requests now and then
+  for (let i = 0; ; i++) {
+    let got = 0;
+    try {
+      const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`);
+      if (!onBytes || !r.body) return await r.blob();
+      const parts = [], rd = r.body.getReader();
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onBytes(value.length); }
+      return new Blob(parts, { type: 'image/jpeg' });
+    } catch (e) { onBytes?.(-got); if (i === 2) throw e; await new Promise((ok) => setTimeout(ok, 700 * (i + 1))); }
+  }
+}
+
 export class Globe {
-  constructor() {
+  constructor(level = 0) { this.tone = [1, 1, 0]; this.level = level; this.losses = 0; this.#init(); }
+
+  /** True once the browser has dropped the map; every frame drawn after that is black. */
+  get lost() { return this.gl.isContextLost(); }
+
+  /** Builds the map again on a fresh canvas, one size lighter. Callers may share one recovery. */
+  recover() {
+    return this.recovering ??= (async () => {
+      for (;;) {
+        if (performance.now() - (this.lastLoss ?? 0) > 120000) this.losses = 0; // only repeated losses mean it cannot work
+        this.lastLoss = performance.now();
+        if (++this.losses > 6) throw new Error('map-lost');
+        this.level = Math.min(SCALES.length - 1, this.level + 1);
+        this.canvas.width = this.canvas.height = 1;
+        try { this.#init(); await this.load(); await this.loadPro().catch(() => {}); if (!this.lost) return; } catch (e) { if (!this.lost && e.message !== 'webgl2') throw e; }
+        await new Promise((ok) => setTimeout(ok, 500));
+      }
+    })().finally(() => { this.recovering = null; });
+  }
+
+  #init() {
     this.canvas = document.createElement('canvas');
     const gl = this.gl = this.canvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     if (!gl) throw new Error('webgl2');
@@ -185,7 +226,7 @@ export class Globe {
     this.ring = program(gl, VR, FR);
     this.empty = gl.createVertexArray();
     this.#sphere(); this.#band();
-    this.ringText = null;
+    this.ringText = this.ringTex = this.tex = this.texM = this.texC = null;
   }
 
   #sphere() {
@@ -230,32 +271,34 @@ export class Globe {
     return t;
   }
 
-  async load(base = 'assets/map/') {
-    const max = this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE);
-    const img = async (n) => {
-      const res = await fetch(`${base}${n}.jpg`);
-      if (!res.ok) throw new Error(`${n}: ${res.status}`);
-      const blob = await res.blob();
-      let bmp = await createImageBitmap(blob);
-      if (Math.max(bmp.width, bmp.height) > max) {
-        const s = max / Math.max(bmp.width, bmp.height);
-        bmp = await createImageBitmap(bmp, { resizeWidth: Math.floor(bmp.width * s), resizeHeight: Math.floor(bmp.height * s), resizeQuality: 'high' });
-      }
-      return bmp;
-    };
-    const [meta, ...b] = await Promise.all([fetch(`${base}meta.json`).then((r) => r.json()), img('world'), img('region'), img('detail')]);
-    this.meta = meta;
-    this.tex = b.map((x, i) => { const t = this.#texture(x, i === 0); x.close(); return t; });
+  /** Decodes and uploads one layer at a time, so a phone never holds them all unpacked at once. */
+  async #layer(blob, name, repeat) {
+    const gl = this.gl, max = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
+    let bmp = await createImageBitmap(blob);
+    const k = Math.min(SCALES[this.level][name] ?? 1, max / Math.max(bmp.width, bmp.height));
+    if (k < 1) {
+      const small = await createImageBitmap(bmp, { resizeWidth: Math.floor(bmp.width * k), resizeHeight: Math.floor(bmp.height * k), resizeQuality: 'high' });
+      bmp.close(); bmp = small;
+    }
+    while (gl.getError() && !gl.isContextLost());
+    const t = this.#texture(bmp, repeat); bmp.close();
+    if (gl.getError() === gl.OUT_OF_MEMORY) gl.getExtension('WEBGL_lose_context')?.loseContext(); // go through the same recovery
+    return t;
+  }
+
+  async load(onBytes, base = 'assets/map/') {
+    const names = ['world', 'region', 'detail'];
+    const [meta, ...blobs] = await Promise.all([getBlob(`${base}meta.json`).then((b) => b.text()).then(JSON.parse), ...names.map((n) => getBlob(`${base}${SCALES[this.level].dir}${n}.jpg`, onBytes))]);
+    const tex = [];
+    for (const [i, n] of names.entries()) tex.push(await this.#layer(blobs[i], n, i === 0));
+    this.meta = meta; this.tex = tex;
   }
 
   /** Extra layers for the premium look: sharper ground around the borders, and real clouds. */
   async loadPro(base = 'assets/map/') {
     if (this.texM) return;
-    const max = this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE);
-    const get = async (n) => { const r = await fetch(`${base}${n}.jpg`); if (!r.ok) throw new Error(`${n}: ${r.status}`); return createImageBitmap(await r.blob()); };
-    let [m, c] = await Promise.all([get('mid'), get('clouds')]);
-    if (Math.max(m.width, m.height) > max) m = await createImageBitmap(m, { resizeWidth: Math.floor((m.width * max) / Math.max(m.width, m.height)) });
-    this.texM = this.#texture(m); this.texC = this.#texture(c, true);
+    const [m, c] = await Promise.all([getBlob(`${base}${SCALES[this.level].dir}mid.jpg`), getBlob(`${base}${SCALES[this.level].dir}clouds.jpg`)]);
+    const mid = await this.#layer(m, 'mid'); this.texC = await this.#layer(c, 'clouds', true); this.texM = mid;
   }
 
   /** The words that orbit the globe at the end. Drawn by the browser, so Bangla conjuncts stay intact. */
@@ -323,7 +366,7 @@ export class Globe {
     [this.texM, this.texC].forEach((t, i) => { gl.activeTexture(gl.TEXTURE3 + i); gl.bindTexture(gl.TEXTURE_2D, t || this.tex[0]); });
     gl.uniform1i(u.tM, 3); gl.uniform1i(u.tC, 4); gl.uniform4fv(u.bM, this.meta.mid || this.meta.region); gl.uniform1i(u.pro, pro ? 1 : 0); gl.uniform1f(u.camD, cam.d);
     gl.uniform4fv(u.bR, this.meta.region); gl.uniform4fv(u.bD, this.meta.detail);
-    gl.uniform1f(u.space, space); gl.uniform1f(u.time, time); gl.uniform3fv(u.eye, eye); gl.uniform3fv(u.sun, sun); gl.uniform1i(u.style, st);
+    gl.uniform1f(u.space, space); gl.uniform1f(u.time, time); gl.uniform3fv(u.eye, eye); gl.uniform3fv(u.sun, sun); gl.uniform1i(u.style, st); gl.uniform3fv(u.tone, this.tone);
     gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_INT, 0);
     gl.disable(gl.CULL_FACE);
     drawRing(1);

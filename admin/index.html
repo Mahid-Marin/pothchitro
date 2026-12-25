@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>পথচিত্র: অ্যাডমিন</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header class="top"><h1>পথচিত্র</h1><p>অ্যাডমিন</p><button type="button" id="out" hidden>সাইন আউট</button></header>
+<main class="admin">
+  <form id="login" hidden>
+    <h2>সাইন ইন</h2>
+    <label>মেইল<input id="mail" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label>পাসওয়ার্ড<input id="pw" type="password" autocomplete="current-password" required></label>
+    <button type="submit" class="go">ঢোকো</button>
+    <p id="loginmsg" class="msg bad" role="alert"></p>
+  </form>
+  <p id="note" class="msg bad" role="alert"></p>
+  <div id="board" hidden>
+    <p id="sample" class="note" hidden>এগুলো নমুনা সংখ্যা, শুধু পেজটা কেমন দেখাবে সেটা বোঝার জন্য। আসল হিসাব না।</p>
+    <div class="tabs" role="tablist" id="tabs">
+      <button type="button" role="tab" id="t-stats" aria-controls="stats" aria-selected="true">হিসাব</button><button type="button" role="tab" id="t-control" aria-controls="control" aria-selected="false">সাজ আর সেটিং</button><button type="button" role="tab" id="t-places" aria-controls="places" aria-selected="false">জায়গা</button>
+    </div>
+    <div id="stats" role="tabpanel" aria-labelledby="t-stats">
+    <div class="when seg" role="group" aria-label="কত দিনের হিসাব" id="when">
+      <label><input type="radio" name="days" value="1"><span>আজ</span></label><label><input type="radio" name="days" value="7" checked><span>৭ দিন</span></label><label><input type="radio" name="days" value="30"><span>৩০ দিন</span></label><label><input type="radio" name="days" value="0"><span>শুরু থেকে</span></label>
+    </div>
+    <section aria-labelledby="h-steps">
+      <h2 id="h-steps">কে কতদূর গেছে</h2>
+      <ol id="steps"></ol>
+      <p id="extra" class="fine"></p>
+    </section>
+    <section aria-labelledby="h-chart">
+      <div class="charthead"><h2 id="h-chart">কোন দিন কতজন</h2><label>কী দেখাবো<select id="metric"></select></label></div>
+      <div id="chart"></div>
+      <details><summary>সব সংখ্যা টেবিলে</summary><div class="scroll"><table id="table"></table></div></details>
+    </section>
+    <label class="skip"><input type="checkbox" id="skip"> এই ডিভাইস থেকে আমার নিজের ব্যবহার গুনো না</label>
+    </div>
+    <div id="control" role="tabpanel" aria-labelledby="t-control" hidden>
+      <section><h2>রঙ</h2>
+        <div class="split"><div id="c-colors" class="stack"></div><div id="mini" class="mini"><svg viewBox="0 0 600 850" aria-hidden="true"></svg><span id="minibtn">ভিডিও ডাউনলোড করো</span></div></div>
+      </section>
+      <section><h2>ভিডিওর ম্যাপ</h2>
+        <div class="split"><div id="c-tone" class="stack"></div><div class="tone"><img id="tonepic" src="tone.jpg" alt="ভিডিওর ম্যাপের নমুনা"><i id="tonewarm"></i></div></div>
+        <div id="c-line" class="ticks"></div>
+        <h3>ইউজার কোন কোন লুক বাছতে পারবে</h3><div id="c-looks" class="ticks"></div>
+      </section>
+      <section><h2>শুরুতে কী বাছা থাকবে</h2><div id="c-start" class="grid"></div></section>
+      <section><h2>লেখা</h2><div class="stack">
+        <label>ওপরের লাইন<input id="c-tagline" type="text" maxlength="90"></label>
+        <label>নোটিশ (যেমন ঈদের শুভেচ্ছা)<input id="c-notice" type="text" maxlength="160"></label>
+        <label class="tick"><input id="c-noticeon" type="checkbox">নোটিশটা সাইটের ওপরে দেখাও</label></div>
+      </section>
+      <section><h2>কী কী থাকবে</h2><div id="c-show" class="ticks"></div><h3>শেয়ারের অ্যাপ</h3><div id="c-apps" class="ticks"></div></section>
+    </div>
+    <div id="places" role="tabpanel" aria-labelledby="t-places" hidden>
+      <section><h2>নতুন জায়গা যোগ করো</h2>
+        <div class="split"><form id="p-form" class="stack">
+          <label>বাংলা নাম<input id="p-bn" type="text" maxlength="28" required></label>
+          <label>ইংরেজি নাম<input id="p-en" type="text" maxlength="28"></label>
+          <p id="p-where" class="fine" role="status">ম্যাপে চাপ দিয়ে জায়গাটা দেখাও।</p>
+          <button type="submit" class="go">যোগ করো</button>
+          <h3>তোমার যোগ করা জায়গা</h3><ul id="p-list"></ul>
+        </form>
+        <svg id="p-map" viewBox="0 0 600 850" role="img" aria-label="বাংলাদেশের ম্যাপ, চাপ দিয়ে জায়গা দেখাও"><g id="p-land"></g><g id="p-dots"></g></svg></div>
+      </section>
+    </div>
+    <div id="savebar" hidden><p id="state" role="status"></p><button type="button" id="reset" class="quiet">সাজ আগের মতো করো</button><button type="button" id="preview" class="ghost">আগে দেখে নাও</button><button type="button" id="publish" class="go">প্রকাশ করো</button></div>
+  </div>
+</main>
+<script type="module" src="admin.js"></script>
+</body>
+</html>

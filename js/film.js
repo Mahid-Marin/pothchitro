@@ -86,7 +86,7 @@ export class Film {
         const lon = lerp(a.lon, b.lon, u) - (dy * 0.13 * side * w) / cx, lat = lerp(a.lat, b.lat, u) + dx * 0.13 * side * w;
         pts.push(toXYZ(lon, lat, 1 + ang * 0.11 * w)); ground.push(toXYZ(lon, lat));
       }
-      this.legs.push({ a, b, km, pts, ground, n, color: LEG_COLORS[(i - 1) % LEG_COLORS.length], mode: ship ? 'launch' : 'bus' });
+      this.legs.push({ a, b, km, pts, ground, n, color: this.line || LEG_COLORS[(i - 1) % LEG_COLORS.length], mode: ship ? 'launch' : 'bus' });
     }
     this.km = this.legs.reduce((s, l) => s + l.km, 0);
     this.placeCount = new Set(S.map((p) => p.name)).size;
@@ -94,7 +94,10 @@ export class Film {
   }
 
   #timeline() {
-    const k = this.k, T = (this.T = {}), S = this.stops;
+    const T = (this.T = {}), S = this.stops, ride = (l) => clamp(0.85 + 0.075 * Math.sqrt(l.km), 1.15, 2.3);
+    // a long list of places moves faster, so the video stays near a minute instead of growing without end
+    const road = this.legs.reduce((s, l) => s + ride(l) + 0.5 + (l.b.photo ? 1.4 : 0), 0);
+    const k = (this.k *= clamp(50 / road, 0.5, 1));
     this.events = [];
     T.coverEnd = this.photo ? 2.5 : this.who ? 2.6 : 1.7;
     T.dive0 = T.coverEnd - 0.25;
@@ -105,7 +108,7 @@ export class Film {
     let t = T.arrive0 + (0.6 + (S[0].photo ? 1.3 : 0)) * k;
     this.legs.forEach((l, i) => {
       l.t0 = t;
-      l.t1 = t + clamp(0.85 + 0.075 * Math.sqrt(l.km), 1.15, 2.3) * k;
+      l.t1 = t + ride(l) * k;
       l.t2 = l.t1 + (0.5 + (l.b.photo ? 1.4 : 0)) * k;
       this.events.push({ t: l.t0, type: 'go', dur: l.t1 - l.t0, mode: l.mode }, { t: l.t1, type: 'arrive', i: i + 1 });
       t = l.t2;
@@ -301,6 +304,17 @@ export class Film {
     if (s <= 0) return;
     const bob = l.mode === 'launch' ? 0 : 1.2 * u * Math.sin(t * 24);
     drawVehicle(ctx, l.mode, c[0], c[1] + bob, b[0] - a[0], b[1] - a[1], 130 * s, g);
+    if (l.mode === 'bus' && this.who?.pic && this.busFace !== false) this.#rider(c[0], c[1], s);
+  }
+
+  #rider(x, y, s) { // the traveller's photo in a bubble, always straight above the bus
+    const { ctx, u } = this, im = this.who.pic, m = Math.min(im.width, im.height), r = 37 * s;
+    ctx.save(); ctx.translate(x, y - 112 * s);
+    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 20 * u; ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(0, 0, r * 1.13, Math.PI * 0.68, Math.PI * 0.32); ctx.lineTo(0, r * 1.6); ctx.closePath(); ctx.fill();
+    ctx.shadowColor = 'transparent'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.clip();
+    ctx.drawImage(im, (im.width - m) / 2, (im.height - m) * 0.3, m, m, -r, -r, r * 2, r * 2);
+    ctx.restore();
   }
 
   #marks(t) {

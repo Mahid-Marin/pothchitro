@@ -9,9 +9,14 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.argv[2] || process.env.PORT || 5173);
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 
+// visitor counts need Node 22.5 or newer; the site itself runs without them
+const api = await import('./server/local.mjs').then((m) => m.localApi(root)).catch((e) => { console.warn('counting is off:', e.message); return null; });
+
 createServer(async (req, res) => {
+  if (api && req.url.startsWith('/api/')) return api(req, res).catch((e) => { console.error(e); if (!res.headersSent) res.writeHead(500); res.end(); });
   try {
     let p = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
+    if (p === `${sep}admin`) return res.writeHead(308, { Location: '/admin/' }).end();
     if (p.endsWith(sep)) p += 'index.html';
     const file = join(root, p);
     if (!file.startsWith(root) || !types[extname(file)] || !(await stat(file)).isFile()) throw 0;

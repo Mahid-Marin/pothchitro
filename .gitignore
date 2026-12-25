@@ -1,3 +1,5 @@
 # demo videos, not part of the site
 preview/
 .claude/settings.local.json
+.local/
+.dev.vars

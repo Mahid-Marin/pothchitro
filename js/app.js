@@ -2,7 +2,10 @@ import { DISTRICTS, PLACES } from './geo.js';
 import { Globe } from './globe.js';
 import { Film, MONTHS, number, plainNumber } from './film.js';
 import { soundtrack } from './audio.js';
-import { exportMp4, canExport } from './export.js';
+import { exportMp4, canExport, needsRecorder } from './export.js';
+import { track } from './track.js';
+import { px, unpx, inside, outline } from './bdmap.js';
+import { loadSettings, LOOKS, APPS, COLORS, PREVIEW } from './settings.js';
 
 const $ = (id) => document.getElementById(id);
 const SVG = 'http://www.w3.org/2000/svg';
@@ -14,10 +17,29 @@ const el = (tag, attrs = {}, ...kids) => {
 const svg = (tag, attrs = {}) => { const e = document.createElementNS(SVG, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
 const bn = (n) => number(n, 'bn');
 
+// ---------- what the owner set from /admin/ ----------
+const cfg = await loadSettings();
+for (const p of cfg.places) if (DISTRICTS.some((d) => d.id === p.d) && !PLACES.some((q) => q.en === p.en)) PLACES.push({ ...p, k: 'P' });
+(function dress() {
+  const root = document.documentElement.style, rgb = (h) => h.match(/[0-9a-f]{2}/gi).map((v) => parseInt(v, 16)), c = cfg.colors;
+  if (c.land !== COLORS.land) { root.setProperty('--paddy', c.land); root.setProperty('--paddy-hi', `rgb(${rgb(c.land).map((v) => Math.round(v * 0.82))})`); }
+  if (c.picked !== COLORS.picked) root.setProperty('--picked', c.picked);
+  if (c.back !== COLORS.back) root.setProperty('--river', c.back);
+  if (c.button !== COLORS.button) { const [r, g, b] = rgb(c.button); root.setProperty('--btn', c.button); root.setProperty('--on-btn', r * 0.3 + g * 0.59 + b * 0.11 > 165 ? 'var(--ink)' : '#fff'); }
+  $('tagline').textContent = cfg.tagline;
+  $('notice').textContent = cfg.notice.text; $('notice').hidden = !cfg.notice.on || !cfg.notice.text;
+  $('previewbar').hidden = !PREVIEW;
+  document.querySelector('.who').hidden = !cfg.show.who;
+  for (const k of Object.keys(APPS)) if (!cfg.apps.includes(k)) for (const i of document.querySelectorAll(`.app.${k}`)) i.parentElement.hidden = true;
+  root.setProperty('--apps', cfg.apps.length);
+})();
+
+// on iPhone and iPad every browser is Safari inside, so only a newer iOS helps
+const BETTER = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 'ফোনের সেটিংস থেকে iOS আপডেট করো (১৬.৪ বা তার নতুন লাগবে)।' : 'Chrome বা Edge দিয়ে খোলো।';
 const FORMATS = { '9:16': [1080, 1920], '1:1': [1080, 1080], '16:9': [1920, 1080] };
 const OPTIONS = [
   ['format', 'সাইজ', { '9:16': 'রিলস', '1:1': 'চারকোনা', '16:9': 'ইউটিউব' }],
-  ['style', 'ম্যাপের লুক', { satellite: 'স্যাটেলাইট', night: 'রাত', golden: 'বিকেল' }],
+  ['style', 'ম্যাপের লুক', Object.fromEntries(cfg.looks.map((k) => [k, LOOKS[k]]))],
   ['speed', 'গতি', { slow: 'ধীর', normal: 'স্বাভাবিক', fast: 'দ্রুত' }],
   ['lang', 'ভিডিওর ভাষা', { bn: 'বাংলা', en: 'English' }],
   ['sound', 'সাউন্ড', { music: 'সুর', sfx: 'ইফেক্ট', own: 'নিজের গান', none: 'নেই' }],
@@ -39,8 +61,8 @@ const sampleStops = () => [
 ].map(([n, month]) => stopFrom(byName.get(n), { month }));
 
 const state = {
-  stops: [], sample: true, year: thisYear, pmonth: -1, title: '', autoTitle: true, open: null,
-  format: '9:16', style: 'satellite', speed: 'normal', lang: 'bn', sound: 'music', fps: '30', name: '',
+  stops: [], sample: true, all: false, year: thisYear, pmonth: -1, title: '', autoTitle: true, open: null,
+  fps: '30', name: '', ...cfg.start,
 };
 let coverImg = null, song = null, face = null;
 const KEY = 'pothchitro-v1';
@@ -50,7 +72,7 @@ function restore() {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s?.stops?.length && s.stops.every((p) => Number.isFinite(p.lon) && Number.isFinite(p.lat) && typeof p.bn === 'string')) {
       for (const [k, , o] of OPTIONS) if (s[k] in o) state[k] = String(s[k]);
-      Object.assign(state, { year: s.year, pmonth: s.pmonth, title: s.title, autoTitle: s.autoTitle, name: String(s.name ?? '').slice(0, 24), sample: false, stops: s.stops.map((p) => stopFrom(p, { month: p.month })) });
+      Object.assign(state, { all: s.all === true, year: s.year, pmonth: s.pmonth, title: s.title, autoTitle: s.autoTitle, name: String(s.name ?? '').slice(0, 24), sample: false, stops: s.stops.map((p) => stopFrom(p, { month: p.month })) });
       if (state.sound === 'own') state.sound = 'music';
       return;
     }
@@ -63,8 +85,10 @@ function save() {
     localStorage.setItem(KEY, JSON.stringify({ ...state, open: undefined, stops: state.stops.map(({ photo, id, ...p }) => p) }));
   } catch { /* storage blocked: the page still works */ }
 }
+const askMonth = () => !state.all && state.pmonth < 0; // a month per place only makes sense inside one whole year
 function defaultTitle() {
   const { lang, year, pmonth } = state;
+  if (state.all) return lang === 'bn' ? 'এ পর্যন্ত আমার ঘোরা বাংলাদেশ' : 'All my travels in Bangladesh';
   const y = plainNumber(year, lang), m = pmonth >= 0 ? MONTHS[lang][pmonth] : '';
   return lang === 'bn' ? (m ? `${m} ${y}: আমার ভ্রমণ` : `${y} সালে আমার ভ্রমণ`) : m ? `My ${m} ${y} travels` : `My ${y} travels`;
 }
@@ -78,6 +102,7 @@ function add(p) {
   const last = state.stops.at(-1);
   state.stops.push(stopFrom(p, { month: last?.month ?? null }));
   changed();
+  track('try', true);
   const { id } = state.stops.at(-1);
   toast(`${p.bn} যোগ হয়েছে`, () => {
     state.stops = state.stops.filter((s) => s.id !== id);
@@ -93,7 +118,7 @@ function toast(text, undo, label = 'বাদ দাও') {
   toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
 }
 function move(i, j) { const [s] = state.stops.splice(i, 1); state.stops.splice(j, 0, s); own(); }
-function own() { state.sample = false; changed(); } // editing the sample makes it yours
+function own() { state.sample = false; track('try', true); changed(); } // editing the sample makes it yours
 
 function changed({ list = true } = {}) {
   if (state.autoTitle) state.title = defaultTitle();
@@ -108,10 +133,10 @@ const select = (opts, value, onchange) => { const s = el('select', { onchange: (
 
 function summaryOf(s, i) {
   const bits = [];
-  if (state.pmonth < 0 && s.month != null) bits.push(MONTHS.bn[s.month]);
+  if (askMonth() && s.month != null) bits.push(MONTHS.bn[s.month]);
   if (s.photo) bits.push('ছবি আছে');
   if (!i) bits.unshift('যাত্রা শুরু');
-  return bits.join(' · ') || (state.pmonth < 0 ? 'মাস আর ছবি যোগ করো' : 'ছবি যোগ করো');
+  return bits.join(' · ') || (askMonth() ? 'মাস আর ছবি যোগ করো' : 'ছবি যোগ করো');
 }
 
 let dragFrom = null;
@@ -135,7 +160,7 @@ function renderList() {
     if (isOpen) {
       const soft = () => { state.sample = false; $('sample').hidden = true; refresh(); changed({ list: false }); };
       const d = el('div', { class: 'detail' });
-      if (state.pmonth < 0) d.append(el('label', {}, 'কোন মাসে', select([['', 'বলবো না'], ...MONTHS.bn.map((m, k) => [k, m])], s.month ?? '', (v) => { s.month = v === '' ? null : +v; soft(); })));
+      if (askMonth()) d.append(el('label', {}, 'কোন মাসে', select([['', 'বলবো না'], ...MONTHS.bn.map((m, k) => [k, m])], s.month ?? '', (v) => { s.month = v === '' ? null : +v; soft(); })));
       const file = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async (e) => { const im = await readImage(e.target.files[0]); if (im) { s.photo = im; own(); } } });
       const ph = el('div', { class: 'ph' }, file);
       if (s.photo) ph.append(el('img', { src: s.photo.url, alt: '' }));
@@ -257,20 +282,7 @@ function mapZoom(m, onMove) {
   return { spots, sizes: () => { sizes.dirty = true; sizes(); }, fixed: (t, x, y, w) => fixed.push({ t, x, y, w }), busy: () => m.classList.contains('dragging'), view: v };
 }
 
-const mercY = (la) => (Math.log(Math.tan(Math.PI / 4 + (la * Math.PI) / 360)) * 180) / Math.PI;
-const SC = 122, MX = 87.92, MY = mercY(26.72);
-const px = (lon, lat) => [(lon - MX) * SC, (MY - mercY(lat)) * SC];
-const unpx = (x, y) => [x / SC + MX, (Math.atan(Math.exp(((MY - y / SC) * Math.PI) / 180)) * 360) / Math.PI - 90];
 let routeLayer, pinning = null, zoom;
-
-function inside(lon, lat) {
-  for (const d of DISTRICTS) for (const r of d.p) {
-    let c = false;
-    for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > lat !== r[j][1] > lat && lon < ((r[j][0] - r[i][0]) * (lat - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c;
-    if (c) return d;
-  }
-  return null;
-}
 
 function buildMap() {
   const m = $('map'), tip = $('tip');
@@ -285,7 +297,7 @@ function buildMap() {
   const names = svg('g'), spots = svg('g'), taken = PLACES.filter((p) => p.k === 'P').map((p) => { const [x, y] = px(p.lon, p.lat); return [x - 5, y - 5, 10, 10]; });
   const labels = [];
   for (const d of DISTRICTS) {
-    const path = svg('path', { class: 'd', d: d.p.map((r) => 'M' + r.map(([x, y]) => px(x, y).map((v) => v.toFixed(1)).join(' ')).join('L') + 'Z').join('') });
+    const path = svg('path', { class: 'd', d: outline(d) });
     path.dataset.id = d.id;
     wire(path, byName.get(d.id), d.bn); m.append(path);
     // name sits at the area centroid of the largest part
@@ -371,17 +383,17 @@ function setupSearch() {
 // ---------- film ----------
 function whoSpec(L) {
   const name = state.name.trim().replace(/\s+/g, ' ').normalize('NFC');
-  if (!name && !face) return null;
-  const y = plainNumber(state.year, L), m = state.pmonth >= 0 ? `${MONTHS[L][state.pmonth]} ` : '';
-  return { name, pic: face, sub: state.autoTitle ? `${L === 'bn' ? 'পথচিত্র' : 'Pothchitro'}  •  ${m}${y}` : state.title };
+  if (!cfg.show.who || (!name && !face)) return null;
+  const when = state.all ? (L === 'bn' ? 'এ পর্যন্ত যত ঘোরা' : 'All my trips so far') : `${state.pmonth >= 0 ? `${MONTHS[L][state.pmonth]} ` : ''}${plainNumber(state.year, L)}`;
+  return { name, pic: face, sub: state.autoTitle ? `${L === 'bn' ? 'পথচিত্র' : 'Pothchitro'}  •  ${when}` : state.title };
 }
 function specFor(W, H) {
   const L = state.lang;
   return {
-    W, H, title: state.title, lang: L, style: state.style, speed: state.speed, pro: true, photo: coverImg, who: whoSpec(L),
+    W, H, title: state.title, lang: L, style: state.style, speed: state.speed, pro: true, photo: coverImg, who: whoSpec(L), busFace: cfg.show.busFace, line: cfg.line,
     stops: state.stops.map((s) => {
       const district = s.d && s.d !== s.en ? (L === 'bn' ? DISTRICT_BN.get(s.d) : s.d) : null;
-      return { name: s[L], sub: district ?? (L === 'bn' ? 'বাংলাদেশ' : 'Bangladesh'), lon: s.lon, lat: s.lat, d: s.d, month: state.pmonth >= 0 ? null : s.month, photo: s.photo };
+      return { name: s[L], sub: district ?? (L === 'bn' ? 'বাংলাদেশ' : 'Bangladesh'), lon: s.lon, lat: s.lat, d: s.d, month: askMonth() ? s.month : null, photo: s.photo };
     }),
   };
 }
@@ -395,11 +407,12 @@ function previewSize() {
   return [Math.round((W * Math.max(k, 0.4)) / 2) * 2, Math.round((H * Math.max(k, 0.4)) / 2) * 2];
 }
 function rebuild(seekTo) {
+  if (!exporting) { fresh = false; syncShare(); } // the finished video no longer matches
   clearTimeout(rebuildTimer);
   rebuildTimer = setTimeout(() => {
     if (!globe || exporting) return;
     const ok = state.stops.length > 1;
-    $('make').disabled = !ok || !canExport();
+    $('make').disabled = $('share').disabled = !ok || !canExport();
     if (!ok) { pause(); film = null; vctx.fillStyle = '#050a14'; vctx.fillRect(0, 0, view.width, view.height); $('load').hidden = false; $('load').firstChild.textContent = 'অন্তত দুইটা জায়গা বাছো, ভিডিও এখানে দেখা যাবে।'; $('bigplay').hidden = true; $('time').textContent = '0:00'; return; }
     $('load').hidden = true;
     const [W, H] = previewSize();
@@ -425,19 +438,36 @@ async function startSound() {
 }
 const PLAY = 'M7 4.5v15l13-7.5z', PAUSE = 'M6 4.5h4v15H6zM14 4.5h4v15h-4z';
 function setPlay(v) { playing = v; $('play').querySelector('path').setAttribute('d', v ? PAUSE : PLAY); $('play').setAttribute('aria-label', v ? 'থামাও' : 'প্লে'); $('bigplay').hidden = v || !film; }
-function play() { if (!film || exporting) return; if (now >= film.duration - 0.05) now = 0; setPlay(true); lastTick = performance.now(); startSound(); }
+function play() { if (!film || exporting || mapGone) return; if (now >= film.duration - 0.05) now = 0; setPlay(true); lastTick = performance.now(); startSound(); }
 function pause() { setPlay(false); stopSound(); }
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
+let mapGone = false;
+async function bringBack() { // the browser dropped the map: say so and load it again instead of showing black
+  dirty = true;
+  if (mapGone || globe.recovering || document.hidden) return;
+  mapGone = true;
+  const was = playing, note = $('load').firstChild; pause(); $('bigplay').hidden = true;
+  note.textContent = 'ম্যাপ আবার আনা হচ্ছে…'; $('load').hidden = false;
+  try {
+    await globe.recover(); mapGone = false; $('load').hidden = !!film; dirty = true;
+    if (was) play(); else $('bigplay').hidden = !film;
+  } catch (e) { console.error(e); note.textContent = 'ম্যাপ দেখানো যাচ্ছে না। অন্য অ্যাপ আর ট্যাব বন্ধ করে পেজটা রিফ্রেশ করো।'; }
+}
+// coming back from another app can leave the preview blank even when the map itself survived
+document.addEventListener('visibilitychange', () => { if (!document.hidden) dirty = true; });
+view.addEventListener('contextrestored', () => { dirty = true; });
 function frame(ts) {
   requestAnimationFrame(frame);
-  if (!film || !globe || exporting) return;
+  if (!film || !globe || exporting || mapGone) return;
   if (playing) {
     now += Math.min(0.25, Math.max(0, (ts - lastTick) / 1000)); lastTick = ts; dirty = true;
     if (now >= film.duration) { now = film.duration - 0.001; pause(); }
   }
   if (!dirty) return;
+  if (globe.lost) return bringBack();
   dirty = false; film.draw(vctx, globe, now);
+  if (globe.lost) return bringBack();
   $('seek').value = Math.round((now / film.duration) * 1000);
   $('time').textContent = `${clock(now)} / ${clock(film.duration)}`;
 }
@@ -445,32 +475,67 @@ function frame(ts) {
 let msgTimer = 0;
 function flash(text, bad = false) { clearTimeout(msgTimer); const m = $('msg'); m.textContent = text; m.classList.toggle('bad', bad); if (text && !bad) msgTimer = setTimeout(() => { m.textContent = ''; }, 9000); }
 
+// ---------- sharing ----------
+let done = null; // the last finished video, kept so it can be shared or saved again
+let fresh = false, noSheet = false; // fresh: `done` still matches the route and settings
+function saveVideo() {
+  const a = el('a', { href: done.url, download: done.file.name });
+  document.body.append(a); a.click(); a.remove();
+}
+// phones hand the file to any installed app; computers have no such apps, so they get the upload pages
+const hasSheet = () => !noSheet && matchMedia('(pointer: coarse)').matches && !!navigator.canShare?.({ files: [done?.file ?? new File(['x'], 'x.mp4', { type: 'video/mp4' })] });
+function syncShare() {
+  const sheet = hasSheet(), busy = !!exporting;
+  $('share').hidden = !cfg.show.share || busy || (fresh && !sheet); $('sharehint').hidden = $('share').hidden;
+  $('share').classList.toggle('now', fresh);
+  $('sharetext').textContent = fresh ? 'এবার অ্যাপ বাছো' : 'সরাসরি শেয়ার করো';
+  $('sharehint').textContent = fresh ? 'মেনুতে Stories বা Story থাকলে সেটাই বাছো, সরাসরি স্টোরিতে যাবে। না থাকলে অ্যাপটা বেছে ভেতরে স্টোরি চাপো।' : 'চাপলে ভিডিও তৈরি হয়ে ডাউনলোড হবে, তারপর অ্যাপ বাছবে।';
+  $('ready').hidden = busy || !fresh; $('shareweb').hidden = sheet || !cfg.show.share;
+}
+async function shareVideo() {
+  if (!fresh) return make(); // browsers open the share menu only right after a tap, so it needs one more when the video is ready
+  try { await navigator.share({ files: [done.file] }); track('share'); }
+  catch (e) {
+    if (e.name === 'AbortError') return; // closed the menu
+    noSheet = true; syncShare();
+    flash('ফোনের শেয়ার মেনু খোলা যায়নি। ভিডিওটা গ্যালারি থেকেও শেয়ার করতে পারো।');
+  }
+}
+
 async function make() {
   if (!film || exporting) return;
-  pause(); flash('');
-  const ctl = new AbortController(); exporting = ctl;
+  if (needsRecorder() && state.sound !== 'none') { actx ??= new AudioContext(); actx.resume(); } // Safari allows this only straight from the tap
+  pause(); flash(''); track('make');
+  let ok = false;
+  const ctl = new AbortController(); exporting = ctl; fresh = false; syncShare();
   $('bigplay').hidden = true; $('make').hidden = true; $('work').hidden = false; document.querySelector('.trip').inert = true; document.querySelector('.pick').inert = true; $('opts').inert = true;
   const bar = $('work').querySelector('i'), txt = $('work').querySelector('span'); bar.style.width = '0'; txt.textContent = 'শুরু হচ্ছে…';
   const t0 = performance.now();
   try {
     const [W, H] = FORMATS[state.format], f = new Film(specFor(W, H));
-    const audio = await audioReady(film);
-    const r = await exportMp4({ film: f, globe, audio, fps: +state.fps, signal: ctl.signal, onProgress: (p, c) => {
+    const stopped = new Promise((_, no) => ctl.signal.addEventListener('abort', () => { txt.textContent = 'বাতিল হচ্ছে…'; no(new DOMException('cancelled', 'AbortError')); }));
+    stopped.catch(() => {});
+    const audio = await Promise.race([audioReady(film), stopped]);
+    const r = await exportMp4({ film: f, globe, audio, fps: +state.fps, signal: ctl.signal, recorder: needsRecorder() ? actx : null, maxBytes: hasSheet() ? 44e6 : 0, // Chrome shares at most 50 MB
+      onProgress: (p, c, joining) => {
+      if (joining) { bar.style.width = '99%'; txt.textContent = 'সাউন্ড জোড়া হচ্ছে…'; return; }
       bar.style.width = `${p * 100}%`;
       const left = ((performance.now() - t0) / p) * (1 - p) / 1000;
       txt.textContent = `${bn(p * 100)}%` + (p > 0.04 && left > 1 ? `, আর ${bn(Math.ceil(left))} সেকেন্ড` : '');
       vctx.drawImage(c, 0, 0, view.width, view.height);
     } });
-    const a = el('a', { href: URL.createObjectURL(r.blob), download: `pothchitro-${state.year}.mp4` });
-    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    if (done) URL.revokeObjectURL(done.url);
+    done = { file: new File([r.blob], `pothchitro-${state.all ? 'all' : state.year}.mp4`, { type: 'video/mp4' }), url: URL.createObjectURL(r.blob) };
+    saveVideo(); ok = true; track('done');
     flash(`ভিডিও ডাউনলোড হয়েছে (${bn(r.blob.size / 1048576)} MB)।` + (r.silent ? ' এই ব্রাউজার সাউন্ড যোগ করতে পারে না, তাই ভিডিওটা নীরব।' : ''));
   } catch (e) {
     if (e.name === 'AbortError') flash('ভিডিও বানানো বাতিল হয়েছে।');
-    else { console.error(e); flash(e.message === 'no-codec' ? 'এই ব্রাউজার ভিডিও বানাতে পারে না। Chrome বা Edge দিয়ে খোলো।' : 'ভিডিও বানানো যায়নি। অন্য ট্যাব বন্ধ করে আবার চেষ্টা করো।', true); }
+    else { track('fail'); console.error(e); flash(e.message === 'no-codec' ? `এই ব্রাউজার ভিডিও বানাতে পারে না। ${BETTER}` : 'ভিডিও বানানো যায়নি। অন্য ট্যাব বন্ধ করে আবার চেষ্টা করো।', true); }
   } finally {
     exporting = null; $('make').hidden = false; $('work').hidden = true;
     for (const s of ['.trip', '.pick', '#opts']) document.querySelector(s).inert = false;
     rebuild();
+    if (ok) { fresh = true; syncShare(); }
   }
 }
 
@@ -478,6 +543,9 @@ async function make() {
 function setupControls() {
   for (let y = thisYear + 1; y >= thisYear - 25; y--) $('year').append(el('option', { value: y, selected: y === state.year }, plainNumber(y, 'bn')));
   $('pmonth').append(el('option', { value: -1 }, 'পুরো বছর'), ...MONTHS.bn.map((m, i) => el('option', { value: i }, `শুধু ${m}`))); $('pmonth').value = state.pmonth;
+  const syncSpan = () => { $('period').hidden = state.all; $('allnote').hidden = !state.all; };
+  for (const r of document.querySelectorAll('[name=span]')) { r.checked = (r.value === 'all') === state.all; r.onchange = () => { state.all = r.value === 'all'; syncSpan(); changed(); }; }
+  syncSpan();
   $('year').onchange = (e) => { state.year = +e.target.value; changed(); };
   $('pmonth').onchange = (e) => { state.pmonth = +e.target.value; changed(); };
   $('title').oninput = (e) => { state.title = e.target.value; state.autoTitle = !e.target.value.trim(); if (state.autoTitle) state.title = defaultTitle(); save(); rebuild(); };
@@ -497,6 +565,7 @@ function setupControls() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pinning) endPin(); });
 
   for (const [key, label, opts] of OPTIONS) {
+    if (Object.keys(opts).length < 2) continue; // nothing to choose
     const seg = el('div', { class: 'seg' });
     for (const [v, t] of Object.entries(opts)) seg.append(el('label', {}, el('input', { type: 'radio', name: key, value: v, checked: state[key] === v, onchange: () => setOption(key, v) }), el('span', {}, t)));
     if (key === 'sound') seg.querySelector('[value=own]').addEventListener('click', () => { if (state.sound === 'own' && song) $('songfile').click(); });
@@ -521,23 +590,32 @@ function setupControls() {
   $('play').onclick = view.onclick = () => (playing ? pause() : play());
   $('bigplay').onclick = play;
   $('seek').oninput = (e) => { if (!film) return; const was = playing; if (was) pause(); now = (e.target.value / 1000) * film.duration; dirty = true; };
-  $('make').onclick = make; $('stop').onclick = () => exporting?.abort();
+  $('make').onclick = make; $('share').onclick = shareVideo; $('again').onclick = saveVideo;
+  for (const a of $('shareweb').querySelectorAll('a')) a.addEventListener('click', () => track('share')); $('stop').onclick = () => exporting?.abort();
   addEventListener('beforeunload', (e) => { if (exporting) e.preventDefault(); });
   let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(rebuild, 200); });
 }
 function shape() { const [W, H] = FORMATS[state.format]; $('screen').style.aspectRatio = `${W} / ${H}`; }
 
 // ---------- start ----------
+// links opened inside Facebook, Instagram, TikTok and similar apps run in a cut-down browser that often blocks downloads and sharing
+const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|musical_ly|BytedanceWebview|TikTok|Messenger|Line\/|; wv\)/i.test(navigator.userAgent);
 restore(); buildMap(); setupSearch(); setupControls(); shape(); changed();
 try {
-  globe = new Globe();
-  await Promise.all([globe.load(), globe.loadPro().catch((e) => console.warn('extra map layers unavailable', e)), ...[500, 600, 700, 800].flatMap((w) => [document.fonts.load(`${w} 40px "Anek Bangla"`, 'কখ৳'), document.fonts.load(`${w} 40px "Anek Bangla"`, 'Ab1')])]);
-  if (!canExport()) flash('এই ব্রাউজারে ভিডিও ডাউনলোড চলবে না, শুধু প্রিভিউ দেখা যাবে। Chrome বা Edge দিয়ে খোলো।', true);
+  const small = matchMedia('(pointer: coarse)').matches || (navigator.deviceMemory ?? 8) <= 4;
+  globe = new Globe(small ? 1 : 0); globe.tone = [cfg.tone.bright, cfg.tone.color, cfg.tone.warm];
+  let bytes = 0; const total = small ? 4619156 : 7732673; // size of the three base layers
+  const onBytes = (n) => { bytes += n; $('load').firstChild.textContent = `ম্যাপ লোড হচ্ছে… ${bn(Math.min(100, (bytes / total) * 100))}%`; };
+  await Promise.all([globe.load(onBytes).then(() => globe.loadPro().catch((e) => console.warn('extra map layers unavailable', e))), ...[500, 600, 700, 800].flatMap((w) => [document.fonts.load(`${w} 40px "Anek Bangla"`, 'কখ৳'), document.fonts.load(`${w} 40px "Anek Bangla"`, 'Ab1')])]);
+  if (IN_APP) $('inapp').hidden = false;
+  if (!canExport()) flash(`এই ব্রাউজারে ভিডিও ডাউনলোড চলবে না, শুধু প্রিভিউ দেখা যাবে। ${BETTER}`, true);
   rebuild(0); requestAnimationFrame(frame);
 } catch (e) {
   console.error(e);
-  $('load').firstChild.textContent = e.message === 'webgl2' ? 'এই ব্রাউজারে WebGL2 নেই। Chrome বা Edge দিয়ে খোলো।' : 'ম্যাপ লোড হয়নি। পেজটা রিফ্রেশ করো।';
-  $('make').disabled = true;
+  $('load').firstChild.textContent = e.message === 'webgl2' ? `এই ব্রাউজারে ম্যাপ চলে না। ${BETTER}` : 'ম্যাপ লোড হয়নি। পেজটা রিফ্রেশ করো।';
+  $('make').disabled = $('share').disabled = true;
 }
 // handle for debugging and tests
 window.pothchitro = { state, Film, specFor, exportMp4, soundtrack, get globe() { return globe; }, get film() { return film; }, seek(t) { now = t; dirty = true; } };
+
+if (!PREVIEW) track('visit');
