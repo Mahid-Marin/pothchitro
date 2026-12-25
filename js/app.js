@@ -302,15 +302,20 @@ function buildMap() {
     for (let i = 0; i < r.length - 1; i++) { const c = r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; A += c; X += (r[i][0] + r[i + 1][0]) * c; Y += (r[i][1] + r[i + 1][1]) * c; }
     // and is left out where it would run into another name or a marker (the tooltip still shows it)
     const [x, y] = px(X / (3 * A), Y / (3 * A)), t = svg('text', { class: 'nm', y: 4 }); t.textContent = d.bn;
-    labels.push({ t, x, y, a: Math.abs(A) });
+    labels.push({ t, x, y, a: Math.abs(A), d });
   }
   const place = () => {
     const c = document.createElement('canvas').getContext('2d'); c.font = '700 11px "Anek Bangla"';
-    for (const { t, x, y } of labels.sort((a, b) => b.a - a.a)) {
+    for (const { t, x, y, d } of labels.sort((a, b) => b.a - a.a)) {
       const w = c.measureText(t.textContent).width + 3, h = 13;
       const spot = [[0, 0], [0, -11], [0, 11], [-9, 0], [9, 0], [-9, -8], [9, -8], [-9, 8], [9, 8], [0, -20], [0, 20], [0, -30], [0, 30], [0, -40], [0, 40]].map(([dx, dy]) => [x + dx - w / 2, y + dy - h / 2, w, h])
         .find((q) => !taken.some((b) => q[0] < b[0] + b[2] && b[0] < q[0] + w && q[1] < b[1] + b[3] && b[1] < q[1] + h));
-      if (spot) { taken.push(spot); names.append(t); zoom.fixed(t, spot[0] + w / 2, spot[1] + h / 2, w); }
+      if (!spot) continue;
+      const mx = spot[0] + w / 2, my = spot[1] + h / 2; taken.push(spot); names.append(t); zoom.fixed(t, mx, my, w);
+      if ([-5, 0, 5].some((k) => inside(...unpx(mx, my + k))?.id !== d.id)) { // the name touches a neighbour: tapping it still means its own district
+        t.classList.add('own'); t.addEventListener('click', () => { if (!pinning) add(byName.get(d.id)); });
+        t.addEventListener('pointermove', (e) => hover(e, d.bn)); t.addEventListener('pointerleave', () => { tip.hidden = true; });
+      }
     }
     c.font = '600 10px "Anek Bangla"';
     for (const o of zoom.spots) o.w = c.measureText(o.t.textContent).width + 4;
