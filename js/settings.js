@@ -9,7 +9,7 @@ export const START = {
   lang: { bn: 'বাংলা', en: 'English' },
 };
 export const COLORS = { land: '#a9cdb0', picked: '#5da273', back: '#dfeae6', button: '#e0283f' };
-export const TAGLINE = 'কোথায় কোথায় গিয়েছ পরপর বেছে নাও, তোমার ভ্রমণের ভিডিও তৈরি।';
+export const TAGLINE = 'কোথায় কোথায় গিয়েছো পরপর বেছে নাও, তোমার ভ্রমণের ভিডিও তৈরি।';
 export const MAX_PLACES = 200;
 
 const text = (v, max) => (typeof v === 'string' ? v.normalize('NFC').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
