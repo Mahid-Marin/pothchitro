@@ -57,7 +57,7 @@ const thisYear = new Date().getFullYear();
 let nextId = 1;
 const stopFrom = (p, extra = {}) => ({ id: nextId++, en: p.en, bn: p.bn, lon: p.lon, lat: p.lat, d: p.d, month: null, photo: null, ...extra });
 // the short example film shown until the visitor makes their own
-const DEMO_STOPS = ['Dhaka', 'Sylhet', "Cox's Bazar", 'Teknaf', 'Saint Martin'].map((n) => stopFrom(byName.get(n)));
+const DEMO_STOPS = [['Dhaka', 0], ['Sylhet', 0], ["Cox's Bazar", 2], ['Teknaf', 2], ['Saint Martin', 2]].map(([n, month]) => stopFrom(byName.get(n), { month }));
 
 const state = {
   stops: [], all: false, year: thisYear, pmonth: -1, title: '', autoTitle: true, open: null,
@@ -129,10 +129,9 @@ const select = (opts, value, onchange) => { const s = el('select', { onchange: (
 
 function summaryOf(s, i) {
   const bits = [];
-  if (askMonth() && s.month != null) bits.push(MONTHS.bn[s.month]);
   if (s.photo) bits.push('ছবি আছে');
   if (!i) bits.unshift('যাত্রা শুরু');
-  return bits.join(' · ') || (askMonth() ? 'মাস আর ছবি যোগ করো' : 'ছবি যোগ করো');
+  return bits.join(' · ') || 'ছবি যোগ করো';
 }
 
 let dragFrom = null;
@@ -140,7 +139,6 @@ function renderList() {
   const ol = $('stops'), focus = document.activeElement?.dataset?.f;
   ol.replaceChildren(...state.stops.map((s, i) => {
     const small = el('small', {}, summaryOf(s, i)), isOpen = state.open === s.id, n = state.stops.length;
-    const refresh = () => { small.textContent = summaryOf(s, i); };
     const li = el('li', { class: 'stop', draggable: isOpen ? null : 'true',
       ondragstart: (e) => { dragFrom = i; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', s.bn); },
       ondragend: () => { dragFrom = null; renderList(); },
@@ -153,10 +151,12 @@ function renderList() {
     const card = el('div', { class: 'card' }, el('div', { class: 'row' }, btn,
       mk('up', `${s.bn} উপরে নাও`, () => move(i, i - 1), i === 0), mk('down', `${s.bn} নিচে নাও`, () => move(i, i + 1), i === n - 1),
       mk('del', `${s.bn} বাদ দাও`, () => { state.stops.splice(i, 1); own(); })));
+    if (askMonth()) {
+      const m = select([['', 'মাস নির্বাচন করো'], ...MONTHS.bn.map((t, k) => [k, t])], s.month ?? '', (v) => { s.month = v === '' ? null : +v; m.classList.toggle('set', v !== ''); track('try', true); changed({ list: false }); });
+      m.className = `month${s.month == null ? '' : ' set'}`; m.setAttribute('aria-label', `${s.bn}: কোন মাসে গিয়েছিলে`); card.append(m);
+    }
     if (isOpen) {
-      const soft = () => { refresh(); changed({ list: false }); };
       const d = el('div', { class: 'detail' });
-      if (askMonth()) d.append(el('label', {}, 'কোন মাসে', select([['', 'বলবো না'], ...MONTHS.bn.map((m, k) => [k, m])], s.month ?? '', (v) => { s.month = v === '' ? null : +v; soft(); })));
       const file = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async (e) => { const im = await readImage(e.target.files[0]); if (im) { s.photo = im; own(); } } });
       const ph = el('div', { class: 'ph' }, file);
       if (s.photo) ph.append(el('img', { src: s.photo.url, alt: '' }));
