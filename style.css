@@ -127,6 +127,7 @@ label input, label select { color: var(--ink); font-size: 16px; font-weight: 400
 .screen { position: relative; background: #050a14; border-radius: 16px; overflow: hidden; max-height: calc(100vh - 250px); min-height: 200px; margin: 0 auto; aspect-ratio: 9 / 16; max-width: 100%; }
 .screen canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
 .load { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: #cfe3d9; }
+.demotag { position: absolute; left: 12px; top: 12px; padding: 3px 14px; border-radius: 99px; background: var(--marigold); color: var(--ink); font-size: 15px; font-weight: 700; pointer-events: none; }
 .bigplay { position: absolute; inset: 0; margin: auto; width: 76px; height: 76px; border-radius: 50%; border: 0; background: rgb(255 255 255 / .92); padding: 20px 18px 20px 22px; }
 .bigplay svg, .bar svg { width: 100%; height: 100%; display: block; fill: currentColor; }
 .bar { display: flex; align-items: center; gap: 10px; margin: 8px 0 10px; }

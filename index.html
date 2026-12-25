@@ -60,16 +60,16 @@
       <input id="whofile" type="file" accept="image/*" hidden>
     </div>
     <label class="field">ভিডিওর টাইটেল<input id="title" type="text" maxlength="60"></label>
-    <p id="sample" class="note" hidden>এটা একটা নমুনা রুট। ম্যাপে বা সার্চে প্রথম জায়গাটা বাছলেই তোমার নিজের রুট শুরু হবে।</p>
     <ol id="stops"></ol>
     <p id="empty" class="empty" hidden>যেখান থেকে যাত্রা শুরু, আগে সেটা ম্যাপে ক্লিক করো। তারপর একে একে বাকিগুলো।</p>
     <p id="sum" class="sum" aria-live="polite"></p>
   </section>
 
   <section class="film" aria-labelledby="h-film">
-    <h2 id="h-film">তোমার ভিডিও</h2>
+    <h2 id="h-film">ভিডিও এমন হবে</h2>
     <div class="screen" id="screen">
       <canvas id="view"></canvas>
+      <span id="demotag" class="demotag" hidden>নমুনা</span>
       <div id="load" class="load"><span>ম্যাপ লোড হচ্ছে…</span></div>
       <button type="button" id="bigplay" class="bigplay" aria-label="প্লে" hidden><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></button>
     </div>
@@ -89,7 +89,7 @@
     </svg>
     <p id="inapp" class="note" hidden>তুমি অন্য অ্যাপের ভেতর থেকে সাইটটা খুলেছ, এখানে ডাউনলোড আর শেয়ার কাজ না-ও করতে পারে। কোনার মেনু (⋮ বা ⋯) থেকে "Open in browser" চাপো।</p>
     <p id="donehint" class="donehint" role="status" hidden></p>
-    <button type="button" id="make" class="make">ভিডিও ডাউনলোড করো</button>
+    <button type="button" id="make" class="make" hidden>ভিডিও ডাউনলোড করো</button>
     <p id="keephint" class="keephint" hidden></p>
     <button type="button" id="share" class="share" hidden><span class="apps"><span><i class="app fb"><svg aria-hidden="true"><use href="#l-fb"/></svg></i>Facebook</span><span><i class="app ig"><svg aria-hidden="true"><use href="#l-ig"/></svg></i>Instagram</span><span><i class="app ed"><svg aria-hidden="true"><use href="#l-ed"/></svg></i>Edits</span><span><i class="app tt"><svg aria-hidden="true"><use href="#l-tt"/></svg></i>TikTok</span><span><i class="app wa"><svg aria-hidden="true"><use href="#l-wa"/></svg></i>WhatsApp</span></span><span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span id="sharetext">সরাসরি শেয়ার করো</span></span></button>
     <p id="sharehint" class="fine" hidden>মেনুতে Story, Feed বা মেসেজ, যেটা আসে সেটা বাছো।</p>

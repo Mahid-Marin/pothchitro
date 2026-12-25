@@ -56,16 +56,15 @@ if (new URLSearchParams(location.search).get('color') === 'new') document.docume
 const thisYear = new Date().getFullYear();
 let nextId = 1;
 const stopFrom = (p, extra = {}) => ({ id: nextId++, en: p.en, bn: p.bn, lon: p.lon, lat: p.lat, d: p.d, month: null, photo: null, ...extra });
-const sampleStops = () => [
-  ['Dhaka', 0], ['Sylhet', 0], ['Sreemangal', 1], ["Cox's Bazar", 2], ['Teknaf', 2],
-  ['Saint Martin', 2], ['Sajek Valley', 5], ['Kuakata', 9], ['Dhaka', 9],
-].map(([n, month]) => stopFrom(byName.get(n), { month }));
+// the short example film shown until the visitor makes their own
+const DEMO_STOPS = ['Dhaka', 'Sylhet', "Cox's Bazar", 'Teknaf', 'Saint Martin'].map((n) => stopFrom(byName.get(n)));
 
 const state = {
-  stops: [], sample: true, all: false, year: thisYear, pmonth: -1, title: '', autoTitle: true, open: null,
+  stops: [], all: false, year: thisYear, pmonth: -1, title: '', autoTitle: true, open: null,
   fps: '30', name: '', ...cfg.start,
 };
 let coverImg = null, song = null, face = null;
+const demo = () => !state.stops.length; // nothing picked yet: the player shows the example
 const KEY = 'pothchitro-v1';
 
 function restore() {
@@ -73,16 +72,15 @@ function restore() {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s?.stops?.length && s.stops.every((p) => Number.isFinite(p.lon) && Number.isFinite(p.lat) && typeof p.bn === 'string')) {
       for (const [k, , o] of OPTIONS) if (s[k] in o) state[k] = String(s[k]);
-      Object.assign(state, { all: s.all === true, year: s.year, pmonth: s.pmonth, title: s.title, autoTitle: s.autoTitle, name: String(s.name ?? '').slice(0, 24), sample: false, stops: s.stops.map((p) => stopFrom(p, { month: p.month })) });
+      Object.assign(state, { all: s.all === true, year: s.year, pmonth: s.pmonth, title: s.title, autoTitle: s.autoTitle, name: String(s.name ?? '').slice(0, 24), stops: s.stops.map((p) => stopFrom(p, { month: p.month })) });
       if (state.sound === 'own') state.sound = 'music';
       return;
     }
-  } catch { /* unreadable or blocked storage: start from the sample */ }
-  state.stops = sampleStops();
+  } catch { /* unreadable or blocked storage: start empty */ }
 }
 function save() {
   try {
-    if (state.sample) return localStorage.removeItem(KEY);
+    if (!state.stops.length) return localStorage.removeItem(KEY);
     localStorage.setItem(KEY, JSON.stringify({ ...state, open: undefined, stops: state.stops.map(({ photo, id, ...p }) => p) }));
   } catch { /* storage blocked: the page still works */ }
 }
@@ -97,8 +95,6 @@ function defaultTitle() {
 // ---------- trip editing ----------
 function add(p) {
   if (exporting) return;
-  const wasSample = state.sample;
-  if (wasSample) { state.sample = false; state.stops = []; }
   if (state.stops.at(-1)?.en === p.en && state.stops.at(-1)?.lon === p.lon) return toast(`${p.bn} তো শেষ জায়গা হিসেবে আছেই।`);
   const last = state.stops.at(-1);
   state.stops.push(stopFrom(p, { month: last?.month ?? null }));
@@ -107,7 +103,6 @@ function add(p) {
   const { id } = state.stops.at(-1);
   toast(`${p.bn} যোগ হয়েছে`, () => {
     state.stops = state.stops.filter((s) => s.id !== id);
-    if (wasSample && !state.stops.length) { state.sample = true; state.stops = sampleStops(); }
     changed();
   });
 }
@@ -119,7 +114,7 @@ function toast(text, undo, label = 'বাদ দাও') {
   toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
 }
 function move(i, j) { const [s] = state.stops.splice(i, 1); state.stops.splice(j, 0, s); own(); }
-function own() { state.sample = false; track('try', true); changed(); } // editing the sample makes it yours
+function own() { track('try', true); changed(); }
 
 function changed({ list = true } = {}) {
   if (state.autoTitle) state.title = defaultTitle();
@@ -159,7 +154,7 @@ function renderList() {
       mk('up', `${s.bn} উপরে নাও`, () => move(i, i - 1), i === 0), mk('down', `${s.bn} নিচে নাও`, () => move(i, i + 1), i === n - 1),
       mk('del', `${s.bn} বাদ দাও`, () => { state.stops.splice(i, 1); own(); })));
     if (isOpen) {
-      const soft = () => { state.sample = false; $('sample').hidden = true; refresh(); changed({ list: false }); };
+      const soft = () => { refresh(); changed({ list: false }); };
       const d = el('div', { class: 'detail' });
       if (askMonth()) d.append(el('label', {}, 'কোন মাসে', select([['', 'বলবো না'], ...MONTHS.bn.map((m, k) => [k, m])], s.month ?? '', (v) => { s.month = v === '' ? null : +v; soft(); })));
       const file = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async (e) => { const im = await readImage(e.target.files[0]); if (im) { s.photo = im; own(); } } });
@@ -173,7 +168,7 @@ function renderList() {
     return li;
   }));
   if (focus) ol.querySelector(`[data-f="${focus}"]`)?.focus();
-  $('empty').hidden = state.stops.length > 0; $('sample').hidden = !state.sample; $('clear').hidden = !state.stops.length;
+  $('empty').hidden = state.stops.length > 0; $('clear').hidden = !state.stops.length;
 }
 
 function renderSummary() {
@@ -389,11 +384,11 @@ function whoSpec(L) {
   const when = state.all ? (L === 'bn' ? 'এ পর্যন্ত যত ঘোরা' : 'All my trips so far') : `${state.pmonth >= 0 ? `${MONTHS[L][state.pmonth]} ` : ''}${plainNumber(state.year, L)}`;
   return { name, pic: face, sub: state.autoTitle ? `${L === 'bn' ? 'পথচিত্র' : 'Pothchitro'}  •  ${when}` : state.title };
 }
-function specFor(W, H) {
+function specFor(W, H, stops = state.stops) {
   const L = state.lang;
   return {
     W, H, title: state.title, lang: L, style: state.style, speed: state.speed, pro: true, photo: coverImg, who: whoSpec(L), busFace: cfg.show.busFace, line: cfg.line,
-    stops: state.stops.map((s) => {
+    stops: stops.map((s) => {
       const district = s.d && s.d !== s.en ? (L === 'bn' ? DISTRICT_BN.get(s.d) : s.d) : null;
       return { name: s[L], sub: district ?? (L === 'bn' ? 'বাংলাদেশ' : 'Bangladesh'), lon: s.lon, lat: s.lat, d: s.d, month: askMonth() ? s.month : null, photo: s.photo };
     }),
@@ -408,21 +403,33 @@ function previewSize() {
   const [W, H] = FORMATS[state.format], k = Math.min(1, ((window.devicePixelRatio || 1) * $('screen').clientWidth) / W);
   return [Math.round((W * Math.max(k, 0.4)) / 2) * 2, Math.round((H * Math.max(k, 0.4)) / 2) * 2];
 }
+let demoKey = '';
+function syncPlayer() { // example or the visitor's own film
+  const d = demo(); if (exporting) return;
+  $('h-film').textContent = d ? 'ভিডিও এমন হবে' : 'তোমার ভিডিও'; $('demotag').hidden = !d;
+  $('make').hidden = state.stops.length < 2;
+}
 function rebuild(seekTo, sameVideo = false) {
+  syncPlayer();
   if (!exporting && !sameVideo) { fresh = false; syncShare(); } // the finished video no longer matches
   clearTimeout(rebuildTimer);
   rebuildTimer = setTimeout(() => {
     if (!globe || exporting) return;
-    const ok = state.stops.length > 1;
-    $('make').disabled = !ok || !canExport();
-    if (!ok) { pause(); film = null; vctx.fillStyle = '#050a14'; vctx.fillRect(0, 0, view.width, view.height); $('load').hidden = false; $('load').firstChild.textContent = 'অন্তত দুইটা জায়গা বাছো, ভিডিও এখানে দেখা যাবে।'; $('bigplay').hidden = true; $('time').textContent = '0:00'; return; }
+    $('make').disabled = !canExport();
+    if (!demo() && state.stops.length < 2) { // one place so far: nothing to show yet
+      pause(); film = null; demoKey = ''; now = 0; vctx.fillStyle = '#050a14'; vctx.fillRect(0, 0, view.width, view.height);
+      $('load').firstChild.textContent = 'আরেকটা জায়গা বাছো, তোমার ভিডিও এখানে চলে আসবে।'; $('load').hidden = false; $('bigplay').hidden = true; $('seek').value = 0; $('time').textContent = '0:00'; return;
+    }
     $('load').hidden = true;
     const [W, H] = previewSize();
     if (view.width !== W || view.height !== H) { view.width = W; view.height = H; }
-    film = new Film(specFor(W, H)); buildId++;
+    const key = demo() ? JSON.stringify([W, H, state.title, state.lang, state.style, state.speed, state.sound]) : '';
+    if (key && key === demoKey && film && seekTo == null) return; // picking places does not disturb the example
+    if (key !== demoKey && !key !== !demoKey) { now = 0; pause(); auto = true; }
+    demoKey = key; film = new Film(key ? specFor(W, H, DEMO_STOPS) : specFor(W, H)); buildId++;
     if (seekTo != null) now = seekTo;
     now = Math.min(now, film.duration - 0.01); dirty = true;
-    if (playing) { stopSound(); startSound(); } else $('bigplay').hidden = false;
+    if (playing) { stopSound(); startSound(); } else { $('bigplay').hidden = false; autoplay(); }
   }, 120);
 }
 async function audioReady(f) {
@@ -432,7 +439,7 @@ async function audioReady(f) {
 }
 function stopSound() { try { node?.stop(); } catch { /* already ended */ } node = null; }
 async function startSound() {
-  if (state.sound === 'none' || !film) return;
+  if (state.sound === 'none' || !film || quiet) return;
   actx ??= new AudioContext(); actx.resume();
   const b = await audioReady(film).catch(() => null);
   if (!b || !playing || exporting) return;
@@ -440,8 +447,16 @@ async function startSound() {
 }
 const PLAY = 'M7 4.5v15l13-7.5z', PAUSE = 'M6 4.5h4v15H6zM14 4.5h4v15h-4z';
 function setPlay(v) { playing = v; $('play').querySelector('path').setAttribute('d', v ? PAUSE : PLAY); $('play').setAttribute('aria-label', v ? 'থামাও' : 'প্লে'); $('bigplay').hidden = v || !film; }
-function play() { if (!film || exporting || mapGone) return; if (now >= film.duration - 0.05) now = 0; setPlay(true); lastTick = performance.now(); startSound(); }
+function play() { if (!film || exporting || mapGone) return; if (now >= film.duration - 0.05) now = 0; quiet = false; setPlay(true); lastTick = performance.now(); startSound(); }
 function pause() { setPlay(false); stopSound(); }
+// the example plays once by itself, without sound, while it is on screen
+let auto = true, quiet = false, inView = false;
+function autoplay() {
+  if (!auto || !inView || !demo() || !film || playing || exporting || mapGone || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  quiet = true; setPlay(true); lastTick = performance.now();
+}
+new IntersectionObserver(([e]) => { inView = e.isIntersecting; if (inView) autoplay(); else if (playing && quiet) pause(); }, { threshold: 0.4 }).observe($('screen'));
+function tapPlay() { auto = false; if (playing) pause(); else play(); }
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 let mapGone = false;
@@ -464,7 +479,7 @@ function frame(ts) {
   if (!film || !globe || exporting || mapGone) return;
   if (playing) {
     now += Math.min(0.25, Math.max(0, (ts - lastTick) / 1000)); lastTick = ts; dirty = true;
-    if (now >= film.duration) { now = film.duration - 0.001; pause(); }
+    if (now >= film.duration) { now = film.duration - 0.001; auto = false; pause(); }
   }
   if (!dirty) return;
   if (globe.lost) return bringBack();
@@ -568,9 +583,9 @@ function setupControls() {
   $('whodel').onclick = () => { face = null; syncFace(); rebuild(1.5); };
   $('title').onblur = () => { $('title').value = state.title; };
   $('clear').onclick = () => {
-    const { sample, stops } = state; if (exporting || !stops.length) return;
-    state.sample = false; state.stops = []; changed(); save();
-    toast('পুরো রুট মুছে গেছে', () => { state.sample = sample; state.stops = stops; changed(); }, 'ফেরত আনো');
+    const { stops } = state; if (exporting || !stops.length) return;
+    state.stops = []; changed(); save();
+    toast('পুরো রুট মুছে গেছে', () => { state.stops = stops; changed(); }, 'ফেরত আনো');
   };
   $('pincancel').onclick = endPin;
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pinning) endPin(); });
@@ -598,8 +613,7 @@ function setupControls() {
   $('coverfile').onchange = async (e) => { const im = await readImage(e.target.files[0]); e.target.value = ''; if (im) { coverImg = im; syncCover(); rebuild(1); } };
   $('coverdel').onclick = () => { coverImg = null; syncCover(); rebuild(0); };
 
-  $('play').onclick = view.onclick = () => (playing ? pause() : play());
-  $('bigplay').onclick = play;
+  $('play').onclick = view.onclick = $('bigplay').onclick = tapPlay;
   $('seek').oninput = (e) => { if (!film) return; const was = playing; if (was) pause(); now = (e.target.value / 1000) * film.duration; dirty = true; };
   $('make').onclick = () => (toGallery() ? saveToGallery() : fresh ? saveVideo() : make()); $('share').onclick = shareVideo;
   for (const a of $('shareweb').querySelectorAll('a')) a.addEventListener('click', () => track('share')); $('stop').onclick = () => exporting?.abort();
