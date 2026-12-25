@@ -86,18 +86,20 @@
       <symbol id="l-wa" viewBox="0 0 24 24"><path fill="#fff" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></symbol>
     </svg>
     <p id="inapp" class="note" hidden>তুমি অন্য অ্যাপের ভেতর থেকে সাইটটা খুলেছ, এখানে ডাউনলোড আর শেয়ার কাজ না-ও করতে পারে। কোনার মেনু (⋮ বা ⋯) থেকে "Open in browser" চাপো।</p>
+    <p id="donehint" class="donehint" role="status" hidden></p>
     <button type="button" id="make" class="make">ভিডিও ডাউনলোড করো</button>
-    <button type="button" id="share" class="share"><span class="apps"><span><i class="app fb"><svg aria-hidden="true"><use href="#l-fb"/></svg></i>Facebook</span><span><i class="app ig"><svg aria-hidden="true"><use href="#l-ig"/></svg></i>Instagram</span><span><i class="app ed"><svg aria-hidden="true"><use href="#l-ed"/></svg></i>Edits</span><span><i class="app tt"><svg aria-hidden="true"><use href="#l-tt"/></svg></i>TikTok</span><span><i class="app wa"><svg aria-hidden="true"><use href="#l-wa"/></svg></i>WhatsApp</span></span><span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span id="sharetext">সরাসরি শেয়ার করো</span></span></button>
-    <p id="sharehint" class="fine"></p>
+    <p id="keephint" class="keephint" hidden></p>
+    <button type="button" id="share" class="share" hidden><span class="apps"><span><i class="app fb"><svg aria-hidden="true"><use href="#l-fb"/></svg></i>Facebook</span><span><i class="app ig"><svg aria-hidden="true"><use href="#l-ig"/></svg></i>Instagram</span><span><i class="app ed"><svg aria-hidden="true"><use href="#l-ed"/></svg></i>Edits</span><span><i class="app tt"><svg aria-hidden="true"><use href="#l-tt"/></svg></i>TikTok</span><span><i class="app wa"><svg aria-hidden="true"><use href="#l-wa"/></svg></i>WhatsApp</span></span><span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span id="sharetext">সরাসরি শেয়ার করো</span></span></button>
+    <p id="sharehint" class="fine" hidden>মেনুতে Story, Feed বা মেসেজ, যেটা আসে সেটা বাছো।</p>
     <div id="work" class="work" hidden><div class="track"><i></i></div><span aria-live="polite"></span><button type="button" id="stop" class="quiet">বাতিল</button></div>
     <p id="msg" class="msg" role="status"></p>
     <div id="ready" class="ready" hidden>
       <div id="shareweb" class="sharecard" hidden>
-        <p>কোথায় শেয়ার করবে? বাছলে সাইটটা খুলবে, ওখানে ডাউনলোড হওয়া ভিডিওটা দাও। Instagram-এ আগে + চিহ্নটা চাপো।</p>
+        <h3>সরাসরি শেয়ার করো</h3>
+        <p>বাছলে সাইটটা খুলবে, ওখানে ডাউনলোড হওয়া ভিডিওটা দাও। Instagram-এ আগে + চিহ্নটা চাপো।</p>
         <div class="apps"><a href="https://www.facebook.com/reels/create" target="_blank" rel="noopener"><i class="app fb"><svg aria-hidden="true"><use href="#l-fb"/></svg></i>Facebook</a><a href="https://www.instagram.com/" target="_blank" rel="noopener"><i class="app ig"><svg aria-hidden="true"><use href="#l-ig"/></svg></i>Instagram</a><a href="https://edits.instagram.com/" target="_blank" rel="noopener"><i class="app ed"><svg aria-hidden="true"><use href="#l-ed"/></svg></i>Edits</a><a href="https://www.tiktok.com/tiktokstudio/upload" target="_blank" rel="noopener"><i class="app tt"><svg aria-hidden="true"><use href="#l-tt"/></svg></i>TikTok</a><a href="https://web.whatsapp.com/" target="_blank" rel="noopener"><i class="app wa"><svg aria-hidden="true"><use href="#l-wa"/></svg></i>WhatsApp</a></div>
         <p class="fine">স্টোরি, পোস্ট বা মেসেজ সরাসরি বাছতে চাইলে ফোন থেকে এই সাইট খুলে শেয়ার করো।</p>
       </div>
-      <button type="button" id="again" class="quiet">আবার ডাউনলোড করো</button>
     </div>
 
     <details open>

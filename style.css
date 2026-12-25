@@ -136,13 +136,14 @@ label input, label select { color: var(--ink); font-size: 16px; font-weight: 400
 .bar output { font-variant-numeric: tabular-nums; font-size: 15px; min-width: 76px; text-align: right; }
 .make { width: 100%; min-height: 56px; border: 0; border-radius: 12px; background: var(--btn, var(--red)); color: var(--on-btn, #fff); font-size: 20px; font-weight: 700; }
 .make:hover:not(:disabled) { filter: brightness(.88); }
+.donehint { margin: 0 0 10px; font-size: 18px; font-weight: 700; }
+.keephint { margin: 8px 0 0; font-size: 15px; color: var(--muted); }
 .make:disabled { background: #a9b8b0; cursor: not-allowed; }
 .work { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; }
 .track { grid-column: 1 / -1; height: 12px; border-radius: 6px; background: #c3d2ca; overflow: hidden; }
 .track i { display: block; height: 100%; width: 0; background: var(--red); }
 .msg { margin: 8px 0 0; }
 .ready { margin-top: 12px; }
-.ready .quiet { padding-left: 0; }
 #inapp { margin: 0 0 12px; }
 .sprite { position: absolute; width: 0; height: 0; }
 .share, .sharecard { width: 100%; border: 1.5px solid var(--line); border-radius: 18px; background: #fff; color: var(--ink); box-shadow: 0 6px 20px rgb(15 61 46 / .1); }
@@ -151,11 +152,9 @@ label input, label select { color: var(--ink); font-size: 16px; font-weight: 400
 .share .go { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 54px; background: var(--forest); color: #fff; font-size: 19px; font-weight: 700; }
 .share:hover:not(:disabled) .go { background: #17573f; }
 .share:disabled { cursor: not-allowed; } .share:disabled .apps { opacity: .5; } .share:disabled .go { background: #a9b8b0; }
-.share.now { border-color: var(--marigold); box-shadow: 0 0 0 3px var(--marigold), 0 6px 20px rgb(15 61 46 / .1); }
-.share.now .go { background: var(--marigold); color: var(--ink); } .share.now:hover .go { background: #ffd65e; }
 .go svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .share + .fine { margin-top: 10px; }
-.sharecard { padding: 16px 14px; } .sharecard p { margin: 0 4px 14px; } .sharecard .fine { margin: 12px 4px 0; }
+.sharecard h3 { margin: 0 4px 4px; font-size: 18px; } .sharecard { padding: 16px 14px; } .sharecard p { margin: 0 4px 14px; } .sharecard .fine { margin: 12px 4px 0; }
 .strip { margin: 0; padding: 10px clamp(16px, 2.5vw, 36px); background: var(--marigold); color: var(--ink); font-weight: 600; }
 .strip.draft { background: var(--ink); color: #fff; }
 .apps { display: grid; grid-template-columns: repeat(var(--apps, 5), 1fr); gap: 4px; }

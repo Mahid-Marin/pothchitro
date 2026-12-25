@@ -303,13 +303,13 @@ export class Film {
     const s = 1.5 * u * back(prog(t, l.t0, l.t0 + 0.3)) * (1 - inOut(prog(t, l.t1 - 0.16, l.t1)));
     if (s <= 0) return;
     const bob = l.mode === 'launch' ? 0 : 1.2 * u * Math.sin(t * 24);
-    drawVehicle(ctx, l.mode, c[0], c[1] + bob, b[0] - a[0], b[1] - a[1], 130 * s, g);
+    drawVehicle(ctx, l.mode, c[0], c[1] + bob, b[0] - a[0], b[1] - a[1], (l.mode === 'bus' ? 100 : 130) * s, g); // one size on every leg, long or short
     if (l.mode === 'bus' && this.who?.pic && this.busFace !== false) this.#rider(c[0], c[1], s);
   }
 
   #rider(x, y, s) { // the traveller's photo in a bubble, always straight above the bus
     const { ctx, u } = this, im = this.who.pic, m = Math.min(im.width, im.height), r = 37 * s;
-    ctx.save(); ctx.translate(x, y - 112 * s);
+    ctx.save(); ctx.translate(x, y - 99 * s);
     ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 20 * u; ctx.fillStyle = '#fff';
     ctx.beginPath(); ctx.arc(0, 0, r * 1.13, Math.PI * 0.68, Math.PI * 0.32); ctx.lineTo(0, r * 1.6); ctx.closePath(); ctx.fill();
     ctx.shadowColor = 'transparent'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.clip();

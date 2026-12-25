@@ -35,7 +35,8 @@ for (const p of cfg.places) if (DISTRICTS.some((d) => d.id === p.d) && !PLACES.s
 })();
 
 // on iPhone and iPad every browser is Safari inside, so only a newer iOS helps
-const BETTER = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 'ফোনের সেটিংস থেকে iOS আপডেট করো (১৬.৪ বা তার নতুন লাগবে)।' : 'Chrome বা Edge দিয়ে খোলো।';
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const BETTER = IOS ? 'ফোনের সেটিংস থেকে iOS আপডেট করো (১৬.৪ বা তার নতুন লাগবে)।' : 'Chrome বা Edge দিয়ে খোলো।';
 const FORMATS = { '9:16': [1080, 1920], '1:1': [1080, 1080], '16:9': [1920, 1080] };
 const OPTIONS = [
   ['format', 'সাইজ', { '9:16': 'রিলস', '1:1': 'চারকোনা', '16:9': 'ইউটিউব' }],
@@ -412,7 +413,7 @@ function rebuild(seekTo) {
   rebuildTimer = setTimeout(() => {
     if (!globe || exporting) return;
     const ok = state.stops.length > 1;
-    $('make').disabled = $('share').disabled = !ok || !canExport();
+    $('make').disabled = !ok || !canExport();
     if (!ok) { pause(); film = null; vctx.fillStyle = '#050a14'; vctx.fillRect(0, 0, view.width, view.height); $('load').hidden = false; $('load').firstChild.textContent = 'অন্তত দুইটা জায়গা বাছো, ভিডিও এখানে দেখা যাবে।'; $('bigplay').hidden = true; $('time').textContent = '0:00'; return; }
     $('load').hidden = true;
     const [W, H] = previewSize();
@@ -484,16 +485,23 @@ function saveVideo() {
 }
 // phones hand the file to any installed app; computers have no such apps, so they get the upload pages
 const hasSheet = () => !noSheet && matchMedia('(pointer: coarse)').matches && !!navigator.canShare?.({ files: [done?.file ?? new File(['x'], 'x.mp4', { type: 'video/mp4' })] });
+// an iPhone puts downloads in the Files app; only the share menu's "Save Video" reaches the gallery
+const toGallery = () => IOS && fresh && hasSheet();
+async function saveToGallery() {
+  try { await navigator.share({ files: [done.file] }); }
+  catch (e) { if (e.name !== 'AbortError') { noSheet = true; syncShare(); saveVideo(); } }
+}
 function syncShare() {
   const sheet = hasSheet(), busy = !!exporting;
-  $('share').hidden = !cfg.show.share || busy || (fresh && !sheet); $('sharehint').hidden = $('share').hidden;
-  $('share').classList.toggle('now', fresh);
-  $('sharetext').textContent = fresh ? 'এবার অ্যাপ বাছো' : 'সরাসরি শেয়ার করো';
-  $('sharehint').textContent = fresh ? 'মেনুতে Stories বা Story থাকলে সেটাই বাছো, সরাসরি স্টোরিতে যাবে। না থাকলে অ্যাপটা বেছে ভেতরে স্টোরি চাপো।' : 'চাপলে ভিডিও তৈরি হয়ে ডাউনলোড হবে, তারপর অ্যাপ বাছবে।';
+  // before: one button. after: save it, or share it straight away
+  $('make').textContent = toGallery() ? 'গ্যালারিতে সেভ করো' : fresh ? 'আবার ডাউনলোড করো' : 'ভিডিও ডাউনলোড করো';
+  $('donehint').hidden = !fresh || busy; $('donehint').textContent = toGallery() ? 'ভিডিও তৈরি! এবার কী করবে?' : 'ভিডিও ডাউনলোড হয়ে গেছে!';
+  $('keephint').hidden = !IOS || !fresh || busy;
+  $('keephint').textContent = sheet ? 'চাপলে একটা মেনু খুলবে, সেখানে Save Video বাছো।' : 'ভিডিওটা Files অ্যাপের Downloads-এ আছে। ওটা খুলে শেয়ার চিহ্ন চাপো, তারপর Save Video বাছো।';
+  $('share').hidden = $('sharehint').hidden = !cfg.show.share || busy || !fresh || !sheet;
   $('ready').hidden = busy || !fresh; $('shareweb').hidden = sheet || !cfg.show.share;
 }
-async function shareVideo() {
-  if (!fresh) return make(); // browsers open the share menu only right after a tap, so it needs one more when the video is ready
+async function shareVideo() { // browsers open the share menu only right after a tap, so it is its own button
   try { await navigator.share({ files: [done.file] }); track('share'); }
   catch (e) {
     if (e.name === 'AbortError') return; // closed the menu
@@ -526,8 +534,10 @@ async function make() {
     } });
     if (done) URL.revokeObjectURL(done.url);
     done = { file: new File([r.blob], `pothchitro-${state.all ? 'all' : state.year}.mp4`, { type: 'video/mp4' }), url: URL.createObjectURL(r.blob) };
-    saveVideo(); ok = true; track('done');
-    flash(`ভিডিও ডাউনলোড হয়েছে (${bn(r.blob.size / 1048576)} MB)।` + (r.silent ? ' এই ব্রাউজার সাউন্ড যোগ করতে পারে না, তাই ভিডিওটা নীরব।' : ''));
+    const keep = IOS && hasSheet(); // saved by the next tap instead
+    if (!keep) saveVideo();
+    ok = true; track('done');
+    if (r.silent) flash('এই ব্রাউজার সাউন্ড যোগ করতে পারে না, তাই ভিডিওটা নীরব।');
   } catch (e) {
     if (e.name === 'AbortError') flash('ভিডিও বানানো বাতিল হয়েছে।');
     else { track('fail'); console.error(e); flash(e.message === 'no-codec' ? `এই ব্রাউজার ভিডিও বানাতে পারে না। ${BETTER}` : 'ভিডিও বানানো যায়নি। অন্য ট্যাব বন্ধ করে আবার চেষ্টা করো।', true); }
@@ -590,7 +600,7 @@ function setupControls() {
   $('play').onclick = view.onclick = () => (playing ? pause() : play());
   $('bigplay').onclick = play;
   $('seek').oninput = (e) => { if (!film) return; const was = playing; if (was) pause(); now = (e.target.value / 1000) * film.duration; dirty = true; };
-  $('make').onclick = make; $('share').onclick = shareVideo; $('again').onclick = saveVideo;
+  $('make').onclick = () => (toGallery() ? saveToGallery() : fresh ? saveVideo() : make()); $('share').onclick = shareVideo;
   for (const a of $('shareweb').querySelectorAll('a')) a.addEventListener('click', () => track('share')); $('stop').onclick = () => exporting?.abort();
   addEventListener('beforeunload', (e) => { if (exporting) e.preventDefault(); });
   let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(rebuild, 200); });
@@ -613,7 +623,7 @@ try {
 } catch (e) {
   console.error(e);
   $('load').firstChild.textContent = e.message === 'webgl2' ? `এই ব্রাউজারে ম্যাপ চলে না। ${BETTER}` : 'ম্যাপ লোড হয়নি। পেজটা রিফ্রেশ করো।';
-  $('make').disabled = $('share').disabled = true;
+  $('make').disabled = true;
 }
 // handle for debugging and tests
 window.pothchitro = { state, Film, specFor, exportMp4, soundtrack, get globe() { return globe; }, get film() { return film; }, seek(t) { now = t; dirty = true; } };
