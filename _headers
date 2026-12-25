@@ -1,0 +1,8 @@
+# Cloudflare Pages: let returning visitors reuse the large map images and fonts
+/assets/*
+  Cache-Control: public, max-age=604800
+/vendor/*
+  Cache-Control: public, max-age=604800
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
