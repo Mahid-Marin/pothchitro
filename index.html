@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>পথচিত্র: তোমার বাংলাদেশ ভ্রমণের ভিডিও</title>
+<meta name="description" content="কোথায় কোথায় গেছ সিলেক্ট করো, স্যাটেলাইট ম্যাপে অ্যানিমেটেড ভ্রমণ ভিডিও বানাও আর ডাউনলোড করো।">
+<meta name="theme-color" content="#0f3d2e">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f3d2e'/><path d='M7 23C9 9 21 9 25 11' fill='none' stroke='%23ffc933' stroke-width='3' stroke-linecap='round'/><circle cx='7' cy='23' r='3' fill='%23fff'/><circle cx='25' cy='11' r='3' fill='%23f0344b'/></svg>">
+<link rel="preload" href="assets/fonts/anek-bangla-bengali-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1><svg viewBox="0 0 44 30" aria-hidden="true"><path d="M5 24C8 5 28 3 38 9" fill="none" stroke="var(--marigold)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="6 6"/><circle cx="5" cy="24" r="4" fill="#fff"/><circle cx="39" cy="9" r="4.5" fill="var(--red)"/></svg>পথচিত্র</h1>
+  <p>কোথায় কোথায় গেছ পরপর বেছে নাও, তোমার ভ্রমণের ভিডিও তৈরি।</p>
+</header>
+
+<main>
+  <section class="pick" aria-labelledby="h-pick">
+    <h2 id="h-pick">কোথায় গেছিলে?</h2>
+    <div class="search">
+      <input id="q" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits" aria-label="জায়গা খোঁজো" placeholder="জায়গা খোঁজো: সাজেক, Sylhet, কুয়াকাটা">
+      <ul id="hits" role="listbox" hidden></ul>
+    </div>
+    <div class="mapwrap">
+      <svg id="map" viewBox="0 0 600 850" role="group" aria-label="বাংলাদেশের ম্যাপ, জেলায় ক্লিক করে যোগ করো"></svg>
+      <div id="tip" hidden></div>
+      <div class="zoom" role="group" aria-label="ম্যাপ জুম">
+        <button type="button" id="zin" aria-label="জুম ইন" title="জুম ইন"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button type="button" id="zout" aria-label="জুম আউট" title="জুম আউট" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <button type="button" id="zall" class="all" hidden>পুরো ম্যাপ</button>
+      </div>
+      <div id="pinbar" hidden><span></span><button type="button" id="pincancel">বাতিল</button></div>
+    </div>
+  </section>
+
+  <section class="trip" aria-labelledby="h-trip">
+    <div class="head"><h2 id="h-trip">তোমার রুট</h2><button type="button" id="clear" class="wipe">সব মুছো</button></div>
+    <div class="period">
+      <label>বছর<select id="year"></select></label>
+      <label>সময়<select id="pmonth"></select></label>
+    </div>
+    <div class="who">
+      <button type="button" id="whopic" class="face" aria-label="তোমার ছবি দাও"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg><span>ছবি দাও</span></button>
+      <label>তোমার নাম (ইচ্ছা হলে)<input id="whoname" type="text" maxlength="24" autocomplete="name" placeholder="যেমন রাফি"></label>
+      <button type="button" id="whodel" class="quiet" hidden>ছবি সরাও</button>
+      <input id="whofile" type="file" accept="image/*" hidden>
+    </div>
+    <label class="field">ভিডিওর টাইটেল<input id="title" type="text" maxlength="60"></label>
+    <p id="sample" class="note" hidden>এটা একটা নমুনা রুট। ম্যাপে বা সার্চে প্রথম জায়গাটা বাছলেই তোমার নিজের রুট শুরু হবে।</p>
+    <ol id="stops"></ol>
+    <p id="empty" class="empty" hidden>যেখান থেকে যাত্রা শুরু, আগে সেটা ম্যাপে ক্লিক করো। তারপর একে একে বাকিগুলো।</p>
+    <p id="sum" class="sum" aria-live="polite"></p>
+  </section>
+
+  <section class="film" aria-labelledby="h-film">
+    <h2 id="h-film">তোমার ভিডিও</h2>
+    <div class="screen" id="screen">
+      <canvas id="view"></canvas>
+      <div id="load" class="load"><span>ম্যাপ লোড হচ্ছে…</span></div>
+      <button type="button" id="bigplay" class="bigplay" aria-label="প্লে" hidden><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+    </div>
+    <div class="bar">
+      <button type="button" id="play" aria-label="প্লে"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+      <input id="seek" type="range" min="0" max="1000" value="0" aria-label="সময়">
+      <output id="time">0:00</output>
+    </div>
+
+    <button type="button" id="make" class="make">ভিডিও ডাউনলোড করো</button>
+    <div id="work" class="work" hidden><div class="track"><i></i></div><span aria-live="polite"></span><button type="button" id="stop" class="quiet">বাতিল</button></div>
+    <p id="msg" class="msg" role="status"></p>
+
+    <details open>
+      <summary>ভিডিওর সেটিং</summary>
+      <div class="opts" id="opts"></div>
+      <div class="files">
+        <div class="file"><button type="button" id="coverbtn">শুরুর ছবি যোগ করো</button><button type="button" id="coverdel" class="quiet" hidden>সরাও</button><input id="coverfile" type="file" accept="image/*" hidden></div>
+        <input id="songfile" type="file" accept="audio/*" hidden>
+      </div>
+      <p class="fine">ছবি আর গান তোমার ডিভাইসেই থাকে, কোথাও আপলোড হয় না।</p>
+    </details>
+  </section>
+</main>
+<div id="toast" role="status" hidden><span></span><button type="button" id="undo">বাদ দাও</button></div>
+
+<footer>
+  স্যাটেলাইট ছবি: NASA Blue Marble এবং <a href="https://s2maps.eu" rel="noopener" target="_blank">Sentinel-2 cloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017).
+  জেলার সীমানা: geoBoundaries, BBS, OCHA (CC BY 3.0 IGO). দূরত্ব সরলরেখায় মাপা।
+</footer>
+<noscript>এই সাইট চালাতে JavaScript লাগবে।</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
