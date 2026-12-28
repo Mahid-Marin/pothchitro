@@ -115,6 +115,8 @@
       </div>
     </div>
 
+    <button type="button" id="cardopen" class="cardopen">৬৪ জেলার কার্ড বানাও</button>
+
     <details open>
       <summary>ভিডিওর সেটিং</summary>
       <div class="opts" id="opts"></div>
@@ -126,6 +128,18 @@
     </details>
   </section>
 </main>
+<dialog id="card" class="carddlg" aria-labelledby="h-card">
+  <div class="cardbox">
+    <div class="cardhead"><h2 id="h-card">৬৪ জেলার কার্ড</h2><output id="cardn"></output><button type="button" id="cardclose" class="ic" aria-label="বন্ধ করো" title="বন্ধ করো"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <canvas id="cardview" role="img"></canvas>
+    <div class="cardside">
+      <h3 id="h-cardpick">আর কোন জেলায় গিয়েছো?</h3>
+      <p>চাপ দিলে যোগ হবে, আবার চাপ দিলে বাদ যাবে। এতে ভিডিও বদলাবে না।</p>
+      <div id="cardpick" class="chips" role="group" aria-labelledby="h-cardpick"></div>
+    </div>
+    <div class="cardgo"><p id="cardmsg" role="status"></p><button type="button" id="cardsave" class="make">কার্ড সেভ করো</button><button type="button" id="cardshare" class="cardopen" hidden>শেয়ার করো</button></div>
+  </div>
+</dialog>
 <div id="toast" role="status" hidden><span></span><button type="button" id="undo">বাদ দাও</button></div>
 
 <footer>

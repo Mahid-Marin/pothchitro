@@ -4,6 +4,7 @@ import { Film, MONTHS, number, plainNumber } from './film.js';
 import { soundtrack } from './audio.js';
 import { exportMp4, canExport, needsRecorder } from './export.js';
 import { track } from './track.js';
+import { setupCard } from './card.js';
 import { px, unpx, inside, outline } from './bdmap.js';
 import { loadSettings, LOOKS, APPS, COLORS, PREVIEW } from './settings.js';
 
@@ -632,6 +633,7 @@ function shape() { const [W, H] = FORMATS[state.format]; $('screen').style.aspec
 // links opened inside Facebook, Instagram, TikTok and similar apps run in a cut-down browser that often blocks downloads and sharing
 const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|musical_ly|BytedanceWebview|TikTok|Messenger|Line\/|; wv\)/i.test(navigator.userAgent);
 restore(); buildMap(); setupSearch(); setupControls(); shape(); changed();
+setupCard({ state, ios: IOS, onopen: () => { auto = false; pause(); }, sheet: (f) => matchMedia('(pointer: coarse)').matches && !!navigator.canShare?.({ files: [f] }) });
 try {
   const small = matchMedia('(pointer: coarse)').matches || (navigator.deviceMemory ?? 8) <= 4;
   globe = new Globe(small ? 1 : 0); globe.tone = [cfg.tone.bright, cfg.tone.color, cfg.tone.warm];

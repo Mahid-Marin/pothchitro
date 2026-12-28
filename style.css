@@ -191,6 +191,33 @@ legend { font-size: 15px; font-weight: 500; color: var(--muted); padding: 0 0 3p
 footer { padding: 16px clamp(16px, 2.5vw, 36px) 28px; font-size: 14px; color: var(--muted); max-width: 1560px; margin: 0 auto; }
 footer a { color: inherit; }
 
+/* the 64-district card */
+.cardopen { width: 100%; min-height: 50px; margin-top: 12px; border: 1.5px solid var(--forest); border-radius: 12px; background: #fff; color: var(--forest); font-size: 18px; font-weight: 700; }
+.cardopen:hover:not(:disabled) { background: var(--forest); color: #fff; }
+.cardopen:disabled { opacity: .45; cursor: not-allowed; }
+html.still { overflow: hidden; }
+.carddlg { width: min(940px, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 0; border-radius: 20px; background: #fff; color: var(--ink); overflow: auto; overscroll-behavior: contain; }
+.carddlg::backdrop { background: rgb(8 34 26 / .7); }
+.cardbox { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 14px 28px; padding: 8px 24px 0; }
+.cardhead { grid-column: 1 / -1; position: sticky; top: 0; z-index: 1; background: #fff; display: flex; align-items: center; gap: 12px; } .cardhead .ic { margin-left: auto; }
+#cardn { padding: 2px 12px; border-radius: 14px; background: #0f6b4a; color: #fff; font-weight: 700; white-space: nowrap; }
+.cardhead h2 { margin: 0; white-space: nowrap; font-size: clamp(19px, 6vw, 24px); } .cardhead .ic { width: 44px; height: 44px; padding: 12px; }
+#cardview { display: block; width: 100%; height: auto; border-radius: 12px; }
+.cardside h3 { margin: 0 0 4px; font-size: 19px; } .cardside p { margin: 0 0 12px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { min-height: 40px; padding: 4px 13px; border: 1.5px solid var(--line); border-radius: 20px; background: #fff; color: var(--ink); font-size: 16px; font-weight: 600; }
+.chips button:hover { border-color: var(--forest); }
+.chips button[aria-pressed=true] { background: #0f6b4a; border-color: #0f6b4a; color: #fff; }
+.cardgo { grid-column: 1 / -1; position: sticky; bottom: 0; margin: 0 -24px; padding: 12px 24px calc(14px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 10px; }
+.cardgo p { width: 100%; margin: 0; text-align: center; font-weight: 600; } .cardgo p:empty { display: none; }
+.cardgo button { flex: 1; margin: 0; min-height: 52px; font-size: 18px; }
+@media (max-width: 760px) {
+  .cardbox { grid-template-columns: minmax(0, 1fr); padding: 6px 16px 0; }
+  .cardgo { margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
+  #cardview { max-width: 420px; margin: 0 auto; }
+  .cardgo button { font-size: 16px; padding: 4px 6px; white-space: nowrap; }
+}
+
 @media (max-width: 1140px) {
   main { grid-template-columns: minmax(0, 1fr) minmax(300px, 340px); }
   .pick { grid-column: 1; } .trip { grid-column: 1; } .film { grid-column: 2; grid-row: 1 / span 2; }
